@@ -7,7 +7,7 @@
  *   custom:control-tiles-beschattung   feste Positionen (Offen, Halb, Zu …)
  *   custom:control-tiles               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -536,12 +536,12 @@ const define = (tag, cls) => { if (!customElements.get(tag)) customElements.defi
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
 for (const [type, cls, name, description] of [
-  ["control-tiles-licht", TilesLicht, "Control Tiles Licht", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
-  ["control-tiles-klima", TilesKlima, "Control Tiles Klima / Heizung", "Modi wie Komfort, Eco und Aus als große Kacheln"],
-  ["control-tiles-audio", TilesAudio, "Control Tiles Audio (Räume)", "Musik nur hier oder mit Plus in weiteren Räumen"],
-  ["control-tiles-quellen", TilesQuellen, "Control Tiles Sender / Quellen", "Radiosender oder Quellen eines Geräts"],
-  ["control-tiles-beschattung", TilesBeschattung, "Control Tiles Beschattung", "Feste Positionen, Tipp während der Fahrt stoppt"],
-  ["control-tiles", TilesFrei, "Control Tiles (frei)", "Beliebige Entitäten, Optionen und Aktionen"],
+  ["control-tiles-licht", TilesLicht, "Auswahlkacheln Licht", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
+  ["control-tiles-klima", TilesKlima, "Auswahlkacheln Klima / Heizung", "Modi wie Komfort, Eco und Aus als große Kacheln"],
+  ["control-tiles-audio", TilesAudio, "Auswahlkacheln Audio (Räume)", "Musik nur hier oder mit Plus in weiteren Räumen"],
+  ["control-tiles-quellen", TilesQuellen, "Auswahlkacheln Sender / Quellen", "Radiosender oder Quellen eines Geräts"],
+  ["control-tiles-beschattung", TilesBeschattung, "Auswahlkacheln Beschattung", "Feste Positionen, Tipp während der Fahrt stoppt"],
+  ["control-tiles", TilesFrei, "Auswahlkacheln (frei belegbar)", "Beliebige Entitäten, Optionen und Aktionen"],
 ]) {
   define(type, cls);
   if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });

@@ -17,6 +17,8 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 2. `https://github.com/myhs-de/control-tiles` eintragen, Typ **Dashboard**.
 3. **Control Tiles** herunterladen und die Seite neu laden.
 
+In Home Assistant heißen die Karten **Auswahlkacheln …** (Karte hinzufügen, Suche: „Auswahl“).
+
 ## Beispiele
 
 ```yaml
