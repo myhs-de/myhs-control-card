@@ -4,12 +4,12 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 
 | Karte | Typ | Tipp | Oben rechts |
 |---|---|---|---|
-| Licht | `custom:myhs-control-light` | nur diese Stimmung | Plus mischt dazu |
-| Klima / Heizung | `custom:myhs-control-climate` | Modus wählen | – |
-| Audio (Räume) | `custom:myhs-control-audio` | Musik nur in diesem Raum | Plus / Minus: Raum dazu / heraus |
-| Sender / Quellen | `custom:myhs-control-source` | Sender oder Quelle wählen | – |
-| Beschattung | `custom:myhs-control-cover` | Position anfahren, während der Fahrt stoppen | – |
-| Frei belegbar | `custom:myhs-control-custom` | schalten, Option wählen oder eigene Aktion | – |
+| Licht | `custom:myhs-light-control-card` | nur diese Stimmung | Plus mischt dazu |
+| Klima / Heizung | `custom:myhs-climate-control-card` | Modus wählen | – |
+| Audio (Räume) | `custom:myhs-audio-control-card` | Musik nur in diesem Raum | Plus / Minus: Raum dazu / heraus |
+| Sender / Quellen | `custom:myhs-source-control-card` | Sender oder Quelle wählen | – |
+| Beschattung | `custom:myhs-cover-control-card` | Position anfahren, während der Fahrt stoppen | – |
+| Frei belegbar | `custom:myhs-custom-control-card` | schalten, Option wählen oder eigene Aktion | – |
 
 ## Installation über HACS
 
@@ -21,7 +21,7 @@ In Home Assistant heißen die Karten **MYHS Licht-Steuerung**, **MYHS Klima-Steu
 
 ## Neu in 1.3.0
 
-- Neue Bezeichnungen im YAML-Code, z. B. `custom:myhs-control-light`. Die bisherigen (`custom:control-tiles-licht`) funktionieren weiter
+- Neue Bezeichnungen im YAML-Code, z. B. `custom:myhs-light-control-card`. Die bisherigen (`custom:control-tiles-licht`) funktionieren weiter
 
 ## Neu in 1.2.0
 
@@ -30,12 +30,12 @@ In Home Assistant heißen die Karten **MYHS Licht-Steuerung**, **MYHS Klima-Steu
 ## Beispiele
 
 ```yaml
-type: custom:myhs-control-climate
+type: custom:myhs-climate-control-card
 entity: climate.heizung_badezimmer
 ```
 
 ```yaml
-type: custom:myhs-control-audio
+type: custom:myhs-audio-control-card
 rooms:
   - entity: media_player.wohnzimmer
     name: Wohnzimmer
@@ -44,7 +44,7 @@ rooms:
 ```
 
 ```yaml
-type: custom:myhs-control-source
+type: custom:myhs-source-control-card
 entity: media_player.badezimmer
 sources:
   - source: WDR 2
@@ -52,13 +52,13 @@ sources:
 ```
 
 ```yaml
-type: custom:myhs-control-cover
+type: custom:myhs-cover-control-card
 entity: cover.wohnzimmer
 columns: 3
 ```
 
 ```yaml
-type: custom:myhs-control-custom
+type: custom:myhs-custom-control-card
 tiles:
   - entity: input_select.modus
     option: Zuhause

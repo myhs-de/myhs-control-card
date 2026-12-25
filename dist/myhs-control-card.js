@@ -1,11 +1,11 @@
 /*
  * MYHS Control Card für Home Assistant – große Auswahlkacheln mit visuellem Editor
- *   custom:myhs-control-light         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
- *   custom:myhs-control-climate         Modi von Klima und Heizung (Komfort, Eco, Aus …)
- *   custom:myhs-control-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
- *   custom:myhs-control-source       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
- *   custom:myhs-control-cover   feste Positionen (Offen, Halb, Zu …)
- *   custom:myhs-control-custom               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
+ *   custom:myhs-light-control-card         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
+ *   custom:myhs-climate-control-card         Modi von Klima und Heizung (Komfort, Eco, Aus …)
+ *   custom:myhs-audio-control-card         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
+ *   custom:myhs-source-control-card       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
+ *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
+ *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
 const VERSION = "1.3.0";
 
@@ -583,12 +583,12 @@ const DEMOS = {
 
 /* Bezeichnung im YAML-Code: neu → alt. Beide zeigen dieselbe Karte, die alte bleibt für bestehende Dashboards. */
 const OLD = {
-  "myhs-control-light": "control-tiles-licht",
-  "myhs-control-climate": "control-tiles-klima",
-  "myhs-control-audio": "control-tiles-audio",
-  "myhs-control-source": "control-tiles-quellen",
-  "myhs-control-cover": "control-tiles-beschattung",
-  "myhs-control-custom": "control-tiles",
+  "myhs-light-control-card": "control-tiles-licht",
+  "myhs-climate-control-card": "control-tiles-klima",
+  "myhs-audio-control-card": "control-tiles-audio",
+  "myhs-source-control-card": "control-tiles-quellen",
+  "myhs-cover-control-card": "control-tiles-beschattung",
+  "myhs-custom-control-card": "control-tiles",
 };
 const NEW = Object.fromEntries(Object.entries(OLD).map(([a, b]) => [b, a]));
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
