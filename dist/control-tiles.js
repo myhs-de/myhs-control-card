@@ -1,0 +1,549 @@
+/*
+ * Control Tiles für Home Assistant – große Auswahlkacheln mit visuellem Editor
+ *   custom:control-tiles-licht         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
+ *   custom:control-tiles-klima         Modi von Klima und Heizung (Komfort, Eco, Aus …)
+ *   custom:control-tiles-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
+ *   custom:control-tiles-quellen       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
+ *   custom:control-tiles-beschattung   feste Positionen (Offen, Halb, Zu …)
+ *   custom:control-tiles               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
+ */
+const VERSION = "1.0.0";
+
+/* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
+const COLORS = {
+  yellow: ["Gelb", "255,227,66"], amber: ["Amber", "255,160,0"], orange: ["Orange", "255,112,32"], red: ["Rot", "244,67,54"],
+  pink: ["Pink", "233,30,99"], purple: ["Lila", "146,107,199"], blue: ["Blau", "33,150,243"], cyan: ["Türkis", "0,188,212"],
+  green: ["Grün", "76,175,80"], light_green: ["Hellgrün", "139,195,74"],
+};
+const GONE = ["unavailable", "unknown"];
+const domainOf = (id) => (id || "").split(".")[0];
+const slug = (s) => String(s).toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const list = (x) => (x === undefined || x === null || x === "" ? [] : [].concat(x));
+const fire = (node, type, detail) => node.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+
+/* Fokus-Rahmen nur bei Tastaturbedienung */
+let byKeyboard = false;
+window.addEventListener?.("keydown", (ev) => { if (ev.key === "Tab" || ev.key.startsWith("Arrow")) byKeyboard = true; }, true);
+window.addEventListener?.("pointerdown", () => { byKeyboard = false; }, { capture: true, passive: true });
+
+const CSS = `
+:host{display:block;-webkit-tap-highlight-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(var(--k-cols,2),minmax(0,1fr));gap:var(--grid-card-gap,8px)}
+.hint{padding:16px;color:var(--secondary-text-color);font-size:14px}
+ha-card{position:relative;height:var(--k-h,104px);box-sizing:border-box;overflow:hidden;transition:none;cursor:pointer;outline:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;color:var(--text-color,var(--primary-text-color));
+  --k-i:var(--text-color,var(--primary-text-color))}
+ha-card.gone{opacity:.45;cursor:default}
+ha-card[hidden]{display:none}
+ha-card.keys:focus-visible{box-shadow:inset 0 0 0 2px var(--k-c)}
+.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 8px;pointer-events:none}
+.in ha-icon{display:flex;align-items:center;justify-content:center;height:38px;--mdc-icon-size:30px;
+  /* Symbolfarbe fest vorgeben: Pop-up und Theme setzen sie sonst auf die Textfarbe */
+  color:var(--k-i)!important;--card-mod-icon-color:var(--k-i)!important;--icon-color:var(--k-i)!important;--state-icon-color:var(--k-i)!important;
+  --tile-color:var(--k-i)!important;--bubble-icon-color:var(--k-i)!important;--icon-primary-color:var(--k-i)!important}
+.in span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.2;color:var(--primary-text-color)}
+/* Aktiv: dunkle Füllung mit Verlauf in der Farbe der Kategorie */
+ha-card.on{--k-i:var(--k-c);background:linear-gradient(135deg,rgba(var(--k-rgb),.28) 0%,rgba(var(--k-rgb),.28) 14%,rgba(var(--k-rgb),0) 68%) border-box,
+  linear-gradient(color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent),color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent)) border-box,
+  linear-gradient(rgba(var(--k-rgb),.05),rgba(var(--k-rgb),.03)) border-box,linear-gradient(180deg,#262626 0%,#202020 100%) border-box;
+  background-color:#222;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+ha-card.on .in span{color:#fff}
+/* Plus/Minus: Tippfläche 44 px, sichtbares Feld 28 px */
+.plus{position:absolute;top:0;right:0;width:44px;height:44px;margin:0;padding:0;border:none;background:none;cursor:pointer;outline:none;touch-action:manipulation;--k-p:var(--primary-text-color)}
+.on .plus{--k-p:#fff}
+.plus[hidden]{display:none}
+.plus::before{content:"";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:6px;background:var(--k-p);opacity:.07}
+.on .plus::before{opacity:.14}
+.plus:active::before,.plus:focus-visible::before{opacity:.25}
+.plus svg{position:absolute;top:15px;right:15px;width:14px;height:14px;stroke:var(--k-p);stroke-width:1.6;stroke-linecap:round;pointer-events:none}
+.plus.minus .v{display:none}
+`;
+
+/* ======================================================================= */
+/*  Grundkarte: zeichnet die Kacheln, die tiles() liefert                  */
+/*  { name, icon, on, gone, hidden, color, tap, hold, plus, minus }        */
+/* ======================================================================= */
+class TilesBase extends HTMLElement {
+  static defaults = {};
+  static color = "blue";
+  static schema() { return []; }
+  static getConfigElement() { const el = document.createElement("control-tiles-editor"); el.card = this; return el; }
+  static base() { return { columns: 2, height: 104, haptic: true, color: this.color, ...this.defaults }; }
+  static first(hass, ok) { return Object.keys(hass?.states || {}).find((id) => ok(id, hass.states[id])) || ""; }
+  getCardSize() { return 2 * Math.ceil((this._tiles?.length || 2) / (this._c?.columns || 2)); }
+  getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
+
+  setConfig(config) {
+    if (!config) throw new Error("Ungültige Konfiguration");
+    this._c = { ...this.constructor.base(), ...config };
+    this._color = config.color;                // selbst gewählte Farbe
+    this._last = this._shape = null;
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" }).innerHTML = `<style>${CSS}</style><div class="grid"></div><ha-card class="empty" style="height:auto;cursor:default" hidden><div class="hint"></div></ha-card>`;
+      this._grid = this.shadowRoot.querySelector(".grid");
+      this._empty = this.shadowRoot.querySelector(".empty");
+    }
+    this._grid.style.setProperty("--k-cols", this._c.columns);
+    this._grid.style.setProperty("--k-h", `${this._c.height}px`);
+    this._update();
+  }
+  set hass(hass) { this._hass = hass; this._update(); }
+  get hass() { return this._hass; }
+
+  watched() { return [this._c.entity]; }
+  tiles() { return []; }
+  hint() { return "Bitte im Editor Kacheln hinzufügen"; }
+
+  st(id) { return id ? this._hass.states[id] : undefined; }
+  is(id) { return this.st(id)?.state; }
+  attr(id, a) { return this.st(id)?.attributes[a]; }
+  nameOf(id) { return this.attr(id, "friendly_name") || id; }
+  call(service, id, data = {}) {
+    return Promise.resolve(this._hass.callService(...service.split("."), data, id ? { entity_id: id } : undefined))
+      .catch((e) => { this.haptic("failure"); console.warn(`Control Tiles: ${service} fehlgeschlagen`, e); });
+  }
+  haptic(type) {
+    if (!this._c.haptic) return;
+    const ev = new Event("haptic", { bubbles: true, composed: true });
+    ev.detail = type;
+    window.dispatchEvent(ev);
+  }
+  _update() {
+    if (!this._hass || !this._c) return;
+    const seen = this.watched().map((id) => this.st(id));
+    if (this._last?.length === seen.length && seen.every((x, i) => x === this._last[i])) return;   // nur bei Änderungen zeichnen
+    this._last = seen;
+    const defs = (this._defs = this.tiles());
+    if (defs.length !== this._tiles?.length) {
+      this._tiles = defs.map((_, i) => this._make(i));
+      this._grid.replaceChildren(...this._tiles.map((t) => t.card));
+    }
+    this._empty.hidden = defs.length > 0;
+    if (!defs.length) this._empty.firstChild.textContent = this.hint();
+    defs.forEach((d, i) => {
+      const { card, icon, text, plus } = this._tiles[i], color = COLORS[d.color] ? d.color : COLORS[this._c.color] ? this._c.color : this.constructor.color;
+      card.style.setProperty("--k-rgb", COLORS[color][1]);
+      card.style.setProperty("--k-c", `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
+      if (icon.icon !== d.icon) icon.icon = d.icon;
+      if (text.textContent !== d.name) text.textContent = d.name;
+      card.hidden = !!d.hidden;
+      card.classList.toggle("on", !!d.on);
+      card.classList.toggle("gone", !!d.gone);
+      card.setAttribute("aria-label", d.name);
+      card.setAttribute("aria-pressed", String(!!d.on));
+      plus.hidden = !!d.gone || !(d.plus || d.minus);
+      plus.classList.toggle("minus", !d.plus && !!d.minus);
+      plus.setAttribute("aria-label", d.plus ? `${d.name} dazunehmen` : `${d.name} herausnehmen`);
+    });
+  }
+  _make(i) {
+    const card = document.createElement("ha-card");
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.innerHTML = `<ha-ripple></ha-ripple><div class="in"><ha-icon></ha-icon><span></span></div>
+      <button class="plus" type="button" hidden><svg viewBox="0 0 14 14"><path class="v" d="M7 1v12"/><path d="M1 7h12"/></svg></button>`;
+    const plus = card.querySelector(".plus"), run = (f, h) => { const d = this._defs[i]; if (!d || d.gone || !f(d)) return; this.haptic(h); f(d)(); };
+    let timer, held = false, x = 0, y = 0;
+    const stop = () => { clearTimeout(timer); timer = undefined; };
+    card.addEventListener("pointerdown", (ev) => {
+      held = false; x = ev.clientX; y = ev.clientY; stop();
+      if (ev.button === 0 && this._defs[i]?.hold) timer = setTimeout(() => { held = true; run((d) => d.hold, "medium"); }, 500);
+    });
+    card.addEventListener("pointermove", (ev) => { if (timer && Math.hypot(ev.clientX - x, ev.clientY - y) > 10) stop(); });
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) card.addEventListener(t, stop);
+    card.addEventListener("contextmenu", (ev) => { if (this._defs[i]?.hold) ev.preventDefault(); });
+    card.addEventListener("focusin", () => card.classList.toggle("keys", byKeyboard));
+    card.addEventListener("click", () => { if (held) { held = false; return; } run((d) => d.tap, "light"); });
+    card.addEventListener("keydown", (ev) => { if (ev.target === card && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); run((d) => d.tap, "light"); } });
+    plus.addEventListener("click", (ev) => { ev.stopPropagation(); run((d) => d.plus || d.minus, "light"); });
+    for (const t of ["pointerdown", "touchstart", "mousedown"]) plus.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true });
+    return { card, plus, icon: card.querySelector("ha-icon"), text: card.querySelector("span") };
+  }
+}
+
+/* Listenfeld im Editor */
+const rows = (name, label_field, description_field, fields) => ({ name, selector: { object: { multiple: true, label_field, description_field, fields } } });
+const NAME = { name: { label: "Name", selector: { text: {} } }, icon: { label: "Symbol", selector: { icon: {} } } };
+
+/* ======================================================================= */
+/*  Licht                                                                  */
+/* ======================================================================= */
+/* Jeder Raum merkt sich über die Zeitstempel, welche Stimmung dort zuletzt gestartet wurde. Eine Kachel leuchtet, solange sie noch in
+   mindestens einem eingeschalteten Raum gilt; dadurch können mehrere leuchten. Ein Schalter (Adaptive Lighting oder eine Gruppe davon)
+   wird zur Kachel „Adaptiv“: sichtbar, solange er an ist, und sie leuchtet, wo die Lampen nicht übersteuert sind (manual_control). */
+const MOOD_SLACK = 10000;                    // Lampen melden „an“ erst kurz nach dem Start der Stimmung
+class TilesLicht extends TilesBase {
+  static color = "yellow";
+  static getStubConfig(hass) {
+    return { entity: this.first(hass, (id, s) => domainOf(id) === "light" && Array.isArray(s.attributes.entity_id)),
+      scenes: Object.keys(hass?.states || {}).filter((id) => domainOf(id) === "scene").slice(0, 2).map((entity) => ({ entity })) };
+  }
+  static schema() {
+    return [{ name: "entity", selector: { entity: { domain: "light" } } },
+      rows("scenes", "name", "entity", {
+        entity: { label: "Szene, Skript oder Schalter (Adaptive Lighting)", required: true, selector: { entity: { domain: ["scene", "script", "switch", "input_boolean"] } } }, ...NAME,
+        rooms: { label: "Räume (Lichter), leer = ganzer Bereich", selector: { entity: { domain: "light", multiple: true } } },
+        always: { label: "Schalter: Kachel auch zeigen, wenn er aus ist", selector: { boolean: {} } } })];
+  }
+  get _list() { return list(this._c.scenes).filter((m) => m?.entity); }
+  watched() {
+    const rooms = this._allRooms();
+    return [this._c.entity, ...rooms, ...rooms.flatMap((r) => this._lamps(r)), ...this._list.flatMap((m) => [m.entity, ...(this._isAuto(m) ? this._als(m) : [])])];
+  }
+  tiles() {
+    const now = this._now(), active = new Set([...now.values()].map((m) => m.entity));
+    return this._list.map((m) => {
+      const st = this.st(m.entity), gone = !st || st.state === "unavailable", on = active.has(m.entity), mine = this._rooms(m);
+      return { name: m.name || this.nameOf(m.entity), icon: m.icon || st?.attributes.icon || (this._isAuto(m) ? "mdi:weather-sunset-up" : "mdi:palette-outline"), on, gone,
+        hidden: this._isAuto(m) && !m.always && st?.state === "off", tap: () => this._start(m, false),
+        /* Plus nur, wenn nach dem Dazumischen noch eine andere Stimmung übrig bleibt */
+        plus: !on && [...now.keys()].some((r) => !mine.includes(r)) && (() => this._start(m, true)) };
+    });
+  }
+
+  /* Alle Räume der Karte und ihre Lampen; Lampen außerhalb des Bereichs (entity) bleiben unberührt */
+  _lamps(room) {
+    const of = (id) => { const m = this.st(id)?.attributes.entity_id; return Array.isArray(m) ? m : [id]; };
+    const zone = this._c.entity && this.st(this._c.entity)?.attributes.entity_id;
+    return Array.isArray(zone) && room !== this._c.entity ? of(room).filter((id) => zone.includes(id)) : of(room);
+  }
+  _allRooms() {
+    const all = [...new Set(this._list.flatMap((m) => m.rooms || []))];
+    return all.length ? all : [this._c.entity].filter(Boolean);
+  }
+  _rooms(m) { return m.rooms?.length ? [].concat(m.rooms) : this._allRooms(); }
+  _started(m) {
+    const st = this.st(m.entity);
+    if (this._isAuto(m)) return st?.state === "on" && !this._als(m).length ? Date.parse(st.last_changed) || 0 : 0;   // einfacher Schalter: zählt wie eine Stimmung ab dem Einschalten
+    return Date.parse(domainOf(m.entity) === "script" ? st?.attributes.last_triggered : st?.state) || 0;
+  }
+  _isAuto(m) { return ["switch", "input_boolean"].includes(domainOf(m.entity)); }
+  /* Hauptschalter von Adaptive Lighting (nicht Schlafmodus/Farbe/Helligkeit); ausgeschaltet fehlt manual_control, dann zählt die Integration */
+  _isAL(id) {
+    const st = this.st(id);
+    if (!st) return false;
+    return "manual_control" in st.attributes || (this._hass.entities?.[id]?.platform === "adaptive_lighting" && !/(sleep_mode|adapt_color|adapt_brightness)/.test(id));
+  }
+  /* Adaptive-Lighting-Schalter hinter einem Eintrag: er selbst oder die Mitglieder einer Schaltergruppe */
+  _als(m) {
+    const ids = this.st(m.entity)?.attributes.entity_id;
+    return (Array.isArray(ids) ? ids : [m.entity]).filter((id) => this._isAL(id));
+  }
+  /* Schalter für diesen Raum: bei einer Gruppe nach dem Namen (light.kuche → switch.…_kuche) */
+  _alFor(m, room) {
+    const all = this._als(m);
+    return all.length === 1 ? all[0] : all.find((id) => id.endsWith(`_${room.split(".")[1]}`));
+  }
+  _autos() { return this._list.filter((m) => this._isAuto(m) && this._als(m).length); }
+  /* Raum → dort geltende Stimmung (undefined: aus oder von Hand eingeschaltet) */
+  _now() {
+    const now = new Map();
+    for (const room of this._allRooms()) {
+      const on = this._lamps(room).map((id) => this.st(id)).filter((x) => x?.state === "on");
+      if (!on.length) continue;
+      const since = Math.min(...on.map((x) => Date.parse(x.last_changed)));
+      const best = this._list.filter((m) => this._rooms(m).includes(room)).sort((a, b) => this._started(b) - this._started(a))[0];
+      const mood = best && this._started(best) >= since - MOOD_SLACK ? best : undefined;
+      const auto = this._autos().filter((m) => this._rooms(m).includes(room)).find((m) => {
+        const al = this.st(this._alFor(m, room));
+        if (al?.state !== "on") return false;
+        const manual = [].concat(al.attributes.manual_control || []).flatMap((id) => [id, ...[].concat(this.st(id)?.attributes.entity_id || [])]);   // Hue-Gruppen zählen für ihre Lampen
+        const free = on.filter((x) => !manual.includes(x.entity_id));
+        return free.length > 0 && (free.length === on.length || !mood);
+      });
+      if (auto || mood) now.set(room, auto || mood);
+    }
+    return now;
+  }
+  async _start(m, add) {
+    if (!this.st(m.entity) || this.st(m.entity).state === "unavailable") return;
+    const send = (service, data, target) => Promise.resolve(this._hass.callService(...service.split("."), data, target)).catch(() => {});
+    const call = (service, id) => send(service, {}, { entity_id: id });
+    if (this._isAuto(m)) return this._startAuto(m, send, call);
+    if (!add) {                              // nur diese Stimmung: Lampen der übrigen Räume aus
+      const mine = this._rooms(m), keep = mine.flatMap((r) => this._lamps(r));
+      const off = [...new Set(this._allRooms().filter((r) => !mine.includes(r)).flatMap((r) => this._lamps(r)))]
+        .filter((id) => !keep.includes(id) && this.st(id)?.state === "on");
+      if (off.length) call("light.turn_off", off);
+    }
+    /* Adaptive Lighting für diese Lampen anhalten, sonst überschreibt es die Stimmung wieder */
+    const als = new Set(this._autos().flatMap((a) => this._rooms(m).map((room) => this._alFor(a, room))).filter((id) => this.st(id)?.state === "on"));
+    await Promise.all([...als].map((id) => send("adaptive_lighting.set_manual_control", { entity_id: id, manual_control: true })));
+    call(`${domainOf(m.entity)}.turn_on`, m.entity);
+  }
+  /* „Adaptiv“: eingeschaltete Lampen zurück an Adaptive Lighting geben; ist alles aus, alle einschalten */
+  async _startAuto(m, send, call) {
+    const st = this.st(m.entity), d = domainOf(m.entity), rooms = this._rooms(m), lamps = [...new Set(rooms.flatMap((r) => this._lamps(r)))];
+    const dark = !lamps.some((id) => this.st(id)?.state === "on");
+    if (!this._als(m).length) {                                                    // einfacher Schalter: neu anstoßen
+      if (st.state === "on") await call(`${d}.turn_off`, m.entity);
+      await call(`${d}.turn_on`, m.entity);
+    } else {
+      if (st.state !== "on") await call(`${d}.turn_on`, m.entity);
+      const als = [...new Set(rooms.map((room) => this._alFor(m, room)).filter(Boolean))];
+      const off = als.filter((id) => st.state === "on" && this.st(id).state !== "on");
+      if (off.length) await call("switch.turn_on", off);
+      await Promise.all(als.map((id) => send("adaptive_lighting.set_manual_control", { entity_id: id, manual_control: false })));
+    }
+    if (dark) call("light.turn_on", lamps);
+  }
+}
+
+/* ======================================================================= */
+/*  Klima und Heizung                                                      */
+/* ======================================================================= */
+const MODE_ICONS = { aus: "mdi:power-off", off: "mdi:power-off", komfort: "mdi:sofa-outline", eco: "mdi:leaf", nacht: "mdi:weather-night", essen: "mdi:silverware-fork-knife",
+  fernsehen: "mdi:television", reinigen: "mdi:creation", heat: "mdi:fire", heizen: "mdi:fire", cool: "mdi:snowflake", kuhlen: "mdi:snowflake", fan_only: "mdi:fan", luften: "mdi:fan",
+  dry: "mdi:water-percent", entfeuchten: "mdi:water-percent", auto: "mdi:autorenew", heat_cool: "mdi:autorenew", comfort: "mdi:sofa-outline", boost: "mdi:rocket-launch", away: "mdi:home-export-outline" };
+const isOff = (m) => ["aus", "off"].includes(slug(m));
+class TilesKlima extends TilesBase {
+  static color = "orange";
+  /* climate.klima_wohnbereich → input_select.klima_modus_wohnbereich */
+  static modeEntity(hass, entity) {
+    const [first, ...rest] = (entity?.split(".")[1] || "").split("_");
+    return [`input_select.${first}_modus_${rest.join("_")}`, `input_select.${first}_${rest.join("_")}_modus`].find((x) => hass?.states[x]);
+  }
+  static getStubConfig(hass) { return { entity: this.first(hass, (id) => domainOf(id) === "climate") }; }
+  static schema(c, hass) {
+    const sel = hass?.states[c.mode_entity || this.modeEntity(hass, c.entity)], a = hass?.states[c.entity]?.attributes || {};
+    const options = [...(sel ? sel.attributes.options || [] : [...(a.hvac_modes || []), ...(a.preset_modes || [])])];
+    return [{ name: "entity", required: true, selector: { entity: { domain: "climate" } } },
+      { name: "mode_entity", selector: { entity: { domain: ["input_select", "select"] } } },
+      rows("modes", "name", "mode", { mode: { label: "Modus", required: true, selector: { select: { mode: "dropdown", custom_value: true, options } } }, ...NAME,
+        script: { label: "Skript (leer = automatisch)", selector: { entity: { domain: "script" } } } })];
+  }
+  get _sel() { return this._c.mode_entity || TilesKlima.modeEntity(this._hass, this._c.entity); }
+  watched() { return [this._c.entity, this._sel]; }
+  hint() { return "Bitte im Editor ein Klimagerät oder eine Heizung auswählen"; }
+  tiles() {
+    const c = this._c, st = this.st(c.entity), sel = this.st(this._sel);
+    if (!st) return [];
+    const own = list(c.modes).filter((m) => m?.mode), hvac = st.attributes.hvac_modes || [], presets = (st.attributes.preset_modes || []).filter((p) => p !== "none");
+    const modes = own.length ? own : (sel ? sel.attributes.options || [] : [...(presets.length ? presets : hvac.filter((m) => m !== "off")), ...(hvac.includes("off") ? ["off"] : [])]).map((mode) => ({ mode }));
+    const off = st.state === "off" || (sel && isOff(sel.state));
+    const color = this._color || { cool: "blue", fan_only: "light_green" }[st.state];                   // kühlt blau, lüftet hellgrün, sonst orange
+    return modes.map(({ mode, name, icon, script }) => {
+      const preset = !sel && presets.includes(mode), none = isOff(mode);
+      return { name: name || (sel ? mode : none ? "Aus" : preset ? this._hass.formatEntityAttributeValue?.(st, "preset_mode", mode) : this._hass.formatEntityState?.(st, mode)) || mode,
+        color, icon: icon || MODE_ICONS[slug(mode)] || "mdi:thermostat", gone: GONE.includes(st.state),
+        on: none ? off : !off && (sel ? sel.state === mode : preset ? st.attributes.preset_mode === mode : st.state === mode),
+        tap: () => this._run(mode, script, sel, preset, none) };
+    });
+  }
+  /* Reihenfolge wie bei den Kachel-Karten: eigenes Skript, script.<gerät>_<modus>, dann Auswahlfeld bzw. Gerät */
+  _run(mode, script, sel, preset, none) {
+    const id = this._c.entity, guess = `script.${id.split(".")[1]}_${slug(mode)}`, own = script || (this.st(guess) ? guess : "");
+    if (own) return this.call(own, id);                                                                // wie bisher: Skript bekommt das Gerät als entity_id
+    if (none) return this.call("climate.turn_off", id);
+    if (sel) return this.call(`${domainOf(this._sel)}.select_option`, this._sel, { option: mode });
+    return preset ? this.call("climate.set_preset_mode", id, { preset_mode: mode }) : this.call("climate.set_hvac_mode", id, { hvac_mode: mode });
+  }
+}
+
+/* ======================================================================= */
+/*  Audio: Räume zusammenschalten                                          */
+/* ======================================================================= */
+const GROUPING = 524288;                     // MediaPlayerEntityFeature.GROUPING
+class TilesAudio extends TilesBase {
+  static color = "cyan";
+  static getStubConfig(hass) {
+    return { rooms: Object.keys(hass?.states || {}).filter((id) => domainOf(id) === "media_player" && hass.states[id].attributes.supported_features & GROUPING).slice(0, 4).map((entity) => ({ entity })) };
+  }
+  static schema() { return [rows("rooms", "name", "entity", { entity: { label: "Lautsprecher", required: true, selector: { entity: { domain: "media_player" } } }, ...NAME })]; }
+  get _rooms() { return list(this._c.rooms).filter((r) => r?.entity); }
+  watched() { return this._rooms.map((r) => r.entity); }
+  _group(id) { const g = this.attr(id, "group_members"); return Array.isArray(g) && g.length ? g : [id]; }
+  _can(id) { return !!(this.attr(id, "supported_features") & GROUPING); }
+  tiles() {
+    const ids = this._rooms.map((r) => r.entity), live = ids.filter((id) => this.is(id) === "playing");
+    const lead = live.map((id) => this._group(id)[0]).find((id) => this._can(id));                    // hier läuft Musik, der man beitreten kann
+    return this._rooms.map((r) => {
+      const id = r.entity, st = this.st(id), on = st?.state === "playing", mates = this._group(id).filter((x) => x !== id);
+      return { name: r.name || this.nameOf(id), icon: r.icon || st?.attributes.icon || "mdi:speaker", on, gone: !st || GONE.includes(st.state),
+        tap: () => this._solo(id, live, lead),
+        plus: !on && lead && this._can(id) && (() => this.call("media_player.join", lead, { group_members: [id] })),
+        minus: on && mates.length > 0 && this._can(id) && (() => this.call("media_player.unjoin", id)) };
+    });
+  }
+  /* Tipp: Musik nur in diesem Raum; läuft sie schon nur hier, Pause */
+  async _solo(id, live, lead) {
+    const others = live.filter((x) => x !== id), on = live.includes(id);
+    if (!others.length && on) return this.call("media_player.media_pause", id);
+    if (!others.length) return this.call("media_player.media_play", id);
+    let mates = others.filter((x) => this._group(x).includes(id));
+    if (!on) {
+      if (lead && this._can(id)) {           // Musik mitnehmen: erst beitreten, dann die anderen herauslösen
+        await this.call("media_player.join", lead, { group_members: [id] });
+        mates = others.filter((x) => this._group(lead).includes(x));
+      } else { this.call("media_player.media_play", id); }
+    }
+    for (const x of mates) await this.call("media_player.unjoin", x);
+    const rest = others.filter((x) => !mates.includes(x));
+    if (rest.length) this.call("media_player.media_pause", rest);
+  }
+}
+
+/* ======================================================================= */
+/*  Sender und Quellen                                                     */
+/* ======================================================================= */
+class TilesQuellen extends TilesBase {
+  static color = "cyan";
+  static getStubConfig(hass) { return { entity: this.first(hass, (id, s) => domainOf(id) === "media_player" && s.attributes.source_list?.length) }; }
+  static schema(c, hass) {
+    const options = [...(hass?.states[c.entity]?.attributes.source_list || [])];
+    return [{ name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
+      rows("sources", "name", "source", { source: { label: "Sender oder Quelle", required: true, selector: { select: { mode: "dropdown", custom_value: true, options } } }, ...NAME })];
+  }
+  hint() { return "Bitte im Editor ein Gerät und Quellen auswählen"; }
+  tiles() {
+    const st = this.st(this._c.entity), own = list(this._c.sources).map((s) => (typeof s === "string" ? { source: s } : s)).filter((s) => s?.source);
+    const all = own.length ? own : (st?.attributes.source_list || []).slice(0, 6).map((source) => ({ source }));
+    const live = st && !["off", "standby", "idle", "paused", ...GONE].includes(st.state), a = st?.attributes || {};
+    const now = live ? [a.source, a.media_channel, a.media_title].filter(Boolean).map(slug) : [];
+    /* genau eine Kachel: erst die gemeldete Quelle, dann Sendername, dann Titel */
+    const hit = now.map((n) => all.find((s) => [s.source, s.name].some((x) => x && slug(x) === n))).find(Boolean);
+    return all.map((s) => ({ name: s.name || s.source, icon: s.icon || "mdi:radio", on: s === hit, gone: !st || st.state === "unavailable",
+      tap: () => this.call("media_player.select_source", this._c.entity, { source: s.source }) }));
+  }
+}
+
+/* ======================================================================= */
+/*  Beschattung                                                            */
+/* ======================================================================= */
+class TilesBeschattung extends TilesBase {
+  static color = "purple";
+  static getStubConfig(hass) { return { entity: this.first(hass, (id) => domainOf(id) === "cover") }; }
+  static schema() {
+    return [{ name: "entity", required: true, selector: { entity: { domain: "cover" } } },
+      rows("positions", "name", "position", { ...NAME, position: { label: "Position in % (0 = zu, 100 = offen)", required: true, selector: { number: { min: 0, max: 100, step: 1, mode: "box" } } } })];
+  }
+  hint() { return "Bitte im Editor eine Beschattung auswählen"; }
+  tiles() {
+    const st = this.st(this._c.entity);
+    if (!st) return [];
+    const now = st.attributes.current_position ?? (st.state === "closed" ? 0 : st.state === "open" ? 100 : undefined), can = !!(st.attributes.supported_features & 4);
+    const own = list(this._c.positions).filter((p) => p && Number.isFinite(+p.position));
+    const all = own.length ? own : [{ name: "Offen", position: 100, icon: "mdi:window-shutter-open" }, ...(can ? [{ name: "Halb", position: 50, icon: "mdi:window-shutter-settings" }] : []), { name: "Zu", position: 0, icon: "mdi:window-shutter" }];
+    const moving = ["opening", "closing"].includes(st.state), id = this._c.entity;
+    const gap = (p) => Math.abs(+p.position - now), best = moving || now === undefined ? undefined : [...all].sort((a, b) => gap(a) - gap(b))[0];
+    return all.map((p) => ({ name: p.name || `${p.position} %`, icon: p.icon || "mdi:window-shutter", gone: GONE.includes(st.state), on: p === best && gap(p) <= 3,
+      tap: () => (moving ? this.call("cover.stop_cover", id)                                           // Tipp während der Fahrt stoppt
+        : +p.position === 100 ? this.call("cover.open_cover", id) : +p.position === 0 ? this.call("cover.close_cover", id)
+          : this.call("cover.set_cover_position", id, { position: +p.position })) }));
+  }
+}
+
+/* ======================================================================= */
+/*  Frei belegbar                                                          */
+/* ======================================================================= */
+class TilesFrei extends TilesBase {
+  static color = "blue";
+  static getStubConfig(hass) { return { tiles: Object.keys(hass?.states || {}).filter((id) => ["switch", "input_boolean"].includes(domainOf(id))).slice(0, 2).map((entity) => ({ entity })) }; }
+  static schema() {
+    return [rows("tiles", "name", "entity", { entity: { label: "Entität", required: true, selector: { entity: {} } }, ...NAME,
+      option: { label: "Option (nur bei Auswahlfeldern)", selector: { text: {} } },
+      state: { label: "Leuchtet bei diesem Zustand (leer = automatisch)", selector: { text: {} } },
+      color: { label: "Farbe", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
+      tap_action: { label: "Beim Antippen (leer = automatisch)", selector: { ui_action: {} } },
+      hold_action: { label: "Beim Gedrückthalten", selector: { ui_action: {} } } })];
+  }
+  get _list() { return list(this._c.tiles).filter((t) => t?.entity); }
+  watched() { return this._list.map((t) => t.entity); }
+  tiles() {
+    const act = (t, which) => fire(this, "hass-action", { config: { entity: t.entity, [`${which}_action`]: t[`${which}_action`] }, action: which });
+    return this._list.map((t) => {
+      const st = this.st(t.entity), s = st?.state, d = domainOf(t.entity), want = list(t.state).flatMap((x) => String(x).split(",")).map((x) => x.trim()).filter(Boolean);
+      const on = want.length ? want.includes(s) : t.option ? s === String(t.option)
+        : !["scene", "button", "input_button"].includes(d) && !["off", "closed", "locked", "disarmed", "standby", "idle", "paused", "not_home", ...GONE].includes(s);
+      return { name: t.name || t.option || this.nameOf(t.entity), icon: t.icon || st?.attributes.icon || "mdi:gesture-tap-button", on: !!st && on, color: t.color,
+        gone: !st || s === "unavailable", tap: () => (t.tap_action ? act(t, "tap") : this._auto(t, d)),
+        hold: t.hold_action && t.hold_action.action !== "none" ? () => act(t, "hold") : undefined };
+    });
+  }
+  _auto(t, d) {
+    if (t.option) return this.call(`${d}.select_option`, t.entity, { option: String(t.option) });
+    if (["scene", "script"].includes(d)) return this.call(`${d}.turn_on`, t.entity);
+    if (["button", "input_button"].includes(d)) return this.call(`${d}.press`, t.entity);
+    if (["switch", "input_boolean", "light", "fan", "automation", "cover", "siren", "humidifier"].includes(d)) return this.call(`${d}.toggle`, t.entity);
+    return fire(this, "hass-more-info", { entityId: t.entity });                                       // Schloss, Alarm, Sensoren: nie ungefragt schalten
+  }
+}
+
+/* ======================================================================= */
+/*  Visueller Editor                                                       */
+/* ======================================================================= */
+const COLOR_OPTIONS = Object.entries(COLORS).map(([value, [label]]) => ({ value, label }));
+const LABELS = { entity: "Entität", scenes: "Stimmungen", modes: "Modi", mode_entity: "Modus-Auswahl (input_select)", rooms: "Räume", sources: "Sender und Quellen", positions: "Positionen", tiles: "Kacheln",
+  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", haptic: "Haptisches Feedback" };
+const HELP = {
+  scenes: "Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, wenn in einem anderen Raum schon eine Stimmung läuft.",
+  modes: "Leer lassen = alle Modi automatisch.", mode_entity: "Leer lassen = wird automatisch gesucht, sonst die Modi des Geräts.",
+  rooms: "Tipp = Musik nur in diesem Raum. Plus nimmt den Raum dazu, Minus nimmt ihn heraus (z. B. Sonos).",
+  sources: "Leer lassen = die ersten sechs Quellen des Geräts.", positions: "Leer lassen = Offen, Halb und Zu.",
+};
+let formReady;                               // ha-form lädt Home Assistant erst bei Bedarf
+const loadForm = () => (formReady ??= (async () => {
+  if (customElements.get("ha-form")) return;
+  const card = await (await window.loadCardHelpers()).createCardElement({ type: "button", entity: "sun.sun" });
+  await card.constructor.getConfigElement?.();
+  await customElements.whenDefined("ha-form");
+})().catch((e) => { formReady = undefined; console.error("Control Tiles: Editor konnte nicht geladen werden", e); }));
+
+class TilesEditor extends HTMLElement {
+  setConfig(config) { this._config = config; this._render(); }
+  set hass(h) { this._hass = h; this._render(); }
+  connectedCallback() { this._render(); }
+  schema() {
+    return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
+      { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
+      { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
+        { name: "height", selector: { number: { min: 70, max: 160, step: 1, mode: "slider", unit_of_measurement: "px" } } }] },
+      { name: "haptic", selector: { boolean: {} } }] }];
+  }
+  async _render() {
+    if (!this.isConnected || !this._config || !this._hass || !this.card) return;
+    if (!this._form) {
+      await loadForm();
+      if (!this._form) {
+        this._form = document.createElement("ha-form");
+        this._form.computeLabel = (s) => LABELS[s.name] ?? s.title ?? s.name;
+        this._form.computeHelper = (s) => HELP[s.name];
+        this._form.addEventListener("value-changed", (ev) => { ev.stopPropagation(); this.changed(ev.detail.value); });
+        this.append(this._form);
+      }
+    }
+    const schema = this.schema(), sig = JSON.stringify(schema);
+    if (sig !== this._sig) { this._sig = sig; this._form.schema = schema; }
+    this._form.hass = this._hass;
+    this._form.data = { ...this.card.base(), ...this._config };
+  }
+  /* Nur speichern, was vom Standard abweicht */
+  changed(value) {
+    const base = this.card.base(), out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (k in base && v === base[k])) continue;
+      out[k] = v;
+    }
+    if (JSON.stringify(out) === JSON.stringify(this._config)) return;
+    this._config = out;
+    this._render();
+    fire(this, "config-changed", { config: out });
+  }
+}
+
+/* ---------- Anmelden ---------- */
+const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
+define("control-tiles-editor", TilesEditor);
+window.customCards = window.customCards || [];
+for (const [type, cls, name, description] of [
+  ["control-tiles-licht", TilesLicht, "Control Tiles Licht", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
+  ["control-tiles-klima", TilesKlima, "Control Tiles Klima / Heizung", "Modi wie Komfort, Eco und Aus als große Kacheln"],
+  ["control-tiles-audio", TilesAudio, "Control Tiles Audio (Räume)", "Musik nur hier oder mit Plus in weiteren Räumen"],
+  ["control-tiles-quellen", TilesQuellen, "Control Tiles Sender / Quellen", "Radiosender oder Quellen eines Geräts"],
+  ["control-tiles-beschattung", TilesBeschattung, "Control Tiles Beschattung", "Feste Positionen, Tipp während der Fahrt stoppt"],
+  ["control-tiles", TilesFrei, "Control Tiles (frei)", "Beliebige Entitäten, Optionen und Aktionen"],
+]) {
+  define(type, cls);
+  if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
+}
+console.info(`%c CONTROL TILES %c ${VERSION} `, "background:#00bcd4;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");

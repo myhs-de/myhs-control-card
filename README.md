@@ -1,0 +1,60 @@
+# Control Tiles
+
+Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visuellem Editor auf Deutsch.
+
+| Karte | Typ | Tipp | Oben rechts |
+|---|---|---|---|
+| Licht | `custom:control-tiles-licht` | nur diese Stimmung | Plus mischt dazu |
+| Klima / Heizung | `custom:control-tiles-klima` | Modus wählen | – |
+| Audio (Räume) | `custom:control-tiles-audio` | Musik nur in diesem Raum | Plus / Minus: Raum dazu / heraus |
+| Sender / Quellen | `custom:control-tiles-quellen` | Sender oder Quelle wählen | – |
+| Beschattung | `custom:control-tiles-beschattung` | Position anfahren, während der Fahrt stoppen | – |
+| Frei belegbar | `custom:control-tiles` | schalten, Option wählen oder eigene Aktion | – |
+
+## Installation über HACS
+
+1. HACS öffnen, oben rechts ⋮ → **Benutzerdefinierte Repositories**.
+2. `https://github.com/myhs-de/control-tiles` eintragen, Typ **Dashboard**.
+3. **Control Tiles** herunterladen und die Seite neu laden.
+
+## Beispiele
+
+```yaml
+type: custom:control-tiles-klima
+entity: climate.heizung_badezimmer
+```
+
+```yaml
+type: custom:control-tiles-audio
+rooms:
+  - entity: media_player.wohnzimmer
+    name: Wohnzimmer
+  - entity: media_player.badezimmer
+    name: Badezimmer
+```
+
+```yaml
+type: custom:control-tiles-quellen
+entity: media_player.badezimmer
+sources:
+  - source: WDR 2
+  - source: 1LIVE
+```
+
+```yaml
+type: custom:control-tiles-beschattung
+entity: cover.wohnzimmer
+columns: 3
+```
+
+```yaml
+type: custom:control-tiles
+tiles:
+  - entity: input_select.modus
+    option: Zuhause
+    color: green
+  - entity: switch.steckdose
+    name: Steckdose
+```
+
+Gemeinsame Optionen: `columns` (2), `height` (104), `color`, `haptic` (true).
