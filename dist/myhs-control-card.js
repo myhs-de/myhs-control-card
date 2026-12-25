@@ -1,11 +1,11 @@
 /*
  * MYHS Control Card für Home Assistant – große Auswahlkacheln mit visuellem Editor
- *   custom:control-light         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
- *   custom:control-climate         Modi von Klima und Heizung (Komfort, Eco, Aus …)
- *   custom:control-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
- *   custom:control-source       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
- *   custom:control-cover   feste Positionen (Offen, Halb, Zu …)
- *   custom:control-custom               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
+ *   custom:myhs-control-light         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
+ *   custom:myhs-control-climate         Modi von Klima und Heizung (Komfort, Eco, Aus …)
+ *   custom:myhs-control-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
+ *   custom:myhs-control-source       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
+ *   custom:myhs-control-cover   feste Positionen (Offen, Halb, Zu …)
+ *   custom:myhs-control-custom               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
 const VERSION = "1.3.0";
 
@@ -583,12 +583,12 @@ const DEMOS = {
 
 /* Bezeichnung im YAML-Code: neu → alt. Beide zeigen dieselbe Karte, die alte bleibt für bestehende Dashboards. */
 const OLD = {
-  "control-light": "control-tiles-licht",
-  "control-climate": "control-tiles-klima",
-  "control-audio": "control-tiles-audio",
-  "control-source": "control-tiles-quellen",
-  "control-cover": "control-tiles-beschattung",
-  "control-custom": "control-tiles",
+  "myhs-control-light": "control-tiles-licht",
+  "myhs-control-climate": "control-tiles-klima",
+  "myhs-control-audio": "control-tiles-audio",
+  "myhs-control-source": "control-tiles-quellen",
+  "myhs-control-cover": "control-tiles-beschattung",
+  "myhs-control-custom": "control-tiles",
 };
 const NEW = Object.fromEntries(Object.entries(OLD).map(([a, b]) => [b, a]));
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
