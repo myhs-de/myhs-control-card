@@ -536,12 +536,12 @@ const define = (tag, cls) => { if (!customElements.get(tag)) customElements.defi
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
 for (const [type, cls, name, description] of [
-  ["control-tiles-licht", TilesLicht, "MYHS Licht-Szenen-Karte", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
-  ["control-tiles-klima", TilesKlima, "MYHS Klima-Modi-Karte", "Modi wie Komfort, Eco und Aus als große Kacheln"],
-  ["control-tiles-audio", TilesAudio, "MYHS Audio-Räume-Karte", "Musik nur hier oder mit Plus in weiteren Räumen"],
-  ["control-tiles-quellen", TilesQuellen, "MYHS Audio-Quellen-Karte", "Radiosender oder Quellen eines Geräts"],
-  ["control-tiles-beschattung", TilesBeschattung, "MYHS Beschattung-Position-Karte", "Feste Positionen, Tipp während der Fahrt stoppt"],
-  ["control-tiles", TilesFrei, "MYHS Auswahl-Karte", "Beliebige Entitäten, Optionen und Aktionen"],
+  ["control-tiles-licht", TilesLicht, "MYHS Light Scenes Card", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
+  ["control-tiles-klima", TilesKlima, "MYHS Climate Modes Card", "Modi wie Komfort, Eco und Aus als große Kacheln"],
+  ["control-tiles-audio", TilesAudio, "MYHS Audio Rooms Card", "Musik nur hier oder mit Plus in weiteren Räumen"],
+  ["control-tiles-quellen", TilesQuellen, "MYHS Audio Sources Card", "Radiosender oder Quellen eines Geräts"],
+  ["control-tiles-beschattung", TilesBeschattung, "MYHS Cover Positions Card", "Feste Positionen, Tipp während der Fahrt stoppt"],
+  ["control-tiles", TilesFrei, "MYHS Select Card", "Beliebige Entitäten, Optionen und Aktionen"],
 ]) {
   define(type, cls);
   if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
