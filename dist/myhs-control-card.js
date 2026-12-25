@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.3.1";
+const VERSION = "1.4.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -43,10 +43,11 @@ ha-card.keys:focus-visible{box-shadow:inset 0 0 0 2px var(--k-c)}
   --tile-color:var(--k-i)!important;--bubble-icon-color:var(--k-i)!important;--icon-primary-color:var(--k-i)!important}
 .in span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.2;color:var(--primary-text-color)}
 /* Aktiv: dunkle Füllung mit Verlauf in der Farbe der Kategorie */
-ha-card.on{--k-i:var(--k-c);background:linear-gradient(135deg,rgba(var(--k-rgb),.28) 0%,rgba(var(--k-rgb),.28) 14%,rgba(var(--k-rgb),0) 68%) border-box,
-  linear-gradient(color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent),color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent)) border-box,
-  linear-gradient(rgba(var(--k-rgb),.05),rgba(var(--k-rgb),.03)) border-box,linear-gradient(180deg,#262626 0%,#202020 100%) border-box;
-  background-color:#222;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* --myhs-menu-card-active und --myhs-menu-glow kommen aus dem Theme „MYHS Dark 2026“ */
+ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);background:linear-gradient(135deg,rgba(var(--k-rgb),var(--k-g)) 0%,rgba(var(--k-rgb),var(--k-g)) 14%,rgba(var(--k-rgb),0) 68%) border-box,
+  var(--myhs-menu-card-active,linear-gradient(color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent),color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent)) border-box,
+  linear-gradient(rgba(var(--k-rgb),.05),rgba(var(--k-rgb),.03)) border-box,linear-gradient(180deg,#262626 0%,#202020 100%) border-box);
+  background-color:var(--myhs-menu-card-active,#222);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 ha-card.on .in span{color:#fff}
 /* Plus/Minus: Tippfläche 44 px, sichtbares Feld 28 px */
 .plus{position:absolute;top:0;right:0;width:44px;height:44px;margin:0;padding:0;border:none;background:none;cursor:pointer;outline:none;touch-action:manipulation;--k-p:var(--primary-text-color)}
@@ -125,7 +126,7 @@ class TilesBase extends HTMLElement {
     if (!defs.length) this._empty.firstChild.textContent = this.hint();
     defs.forEach((d, i) => {
       const { card, icon, text, plus } = this._tiles[i], color = COLORS[d.color] ? d.color : COLORS[this._c.color] ? this._c.color : this.constructor.color;
-      card.style.setProperty("--k-rgb", COLORS[color][1]);
+      card.style.setProperty("--k-rgb", `var(--custom_rgb_${color},${COLORS[color][1]})`);
       card.style.setProperty("--k-c", `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
       if (icon.icon !== d.icon) icon.icon = d.icon;
       if (text.textContent !== d.name) text.textContent = d.name;
@@ -451,12 +452,23 @@ class TilesFrei extends TilesBase {
       hold_action: { label: "Beim Gedrückthalten", selector: { ui_action: {} } } })];
   }
   get _list() { return list(this._c.tiles).filter((t) => t?.entity); }
-  watched() { return this._list.map((t) => t.entity); }
+  watched() { return this._list.flatMap((t) => [t.entity, ...list(t.active_when).map((w) => w?.entity)]).filter(Boolean); }
+  /* Bedingung { entity, attribute, state, not }: ohne entity zählt die Entität der Kachel. Groß/Klein und Satzzeichen sind egal,
+     * am Anfang und Ende heißt „kommt darin vor“; missing: true = Attribut darf fehlen */
+  _hit(w, own) {
+    const st = this.st(w?.entity || own);
+    if (!st) return false;
+    const v = w.attribute ? st.attributes[w.attribute] : st.state;
+    if (v === undefined || v === null || v === "") return !!w.missing;
+    const flat = (x) => slug(x).replace(/_/g, ""), is = (x) => (/^\*.*\*$/.test(x) ? flat(v).includes(flat(x)) : flat(v) === flat(x));
+    return (w.state === undefined || list(w.state).some((x) => is(String(x)))) && !list(w.not).some((x) => is(String(x)))
+      && (w.above === undefined || +v >= +w.above) && (w.below === undefined || +v <= +w.below);
+  }
   tiles() {
     const act = (t, which) => fire(this, "hass-action", { config: { entity: t.entity, [`${which}_action`]: t[`${which}_action`] }, action: which });
     return this._list.map((t) => {
       const st = this.st(t.entity), s = st?.state, d = domainOf(t.entity), want = list(t.state).flatMap((x) => String(x).split(",")).map((x) => x.trim()).filter(Boolean);
-      const on = want.length ? want.includes(s) : t.option ? s === String(t.option)
+      const on = Array.isArray(t.active_when) ? t.active_when.length > 0 && t.active_when.every((w) => this._hit(w, t.entity)) : want.length ? want.includes(s) : t.option ? s === String(t.option)
         : !["scene", "button", "input_button"].includes(d) && !["off", "closed", "locked", "disarmed", "standby", "idle", "paused", "not_home", ...GONE].includes(s);
       return { name: t.name || t.option || this.nameOf(t.entity), icon: t.icon || st?.attributes.icon || "mdi:gesture-tap-button", on: !!st && on, color: t.color,
         gone: !st || s === "unavailable", tap: () => (t.tap_action ? act(t, "tap") : this._auto(t, d)),

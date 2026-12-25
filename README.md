@@ -118,6 +118,22 @@ tiles:
     name: Steckdose
 ```
 
+Leuchten nach eigenen Bedingungen (alle müssen passen):
+
+```yaml
+type: custom:myhs-custom-control-card
+tiles:
+  - entity: script.klima_eco
+    name: Eco
+    active_when:
+      - entity: input_select.klima_modus
+        state: Eco
+      - entity: climate.klima
+        not: "off"
+```
+
+Je Bedingung: `entity` (leer = die Kachel), `attribute`, `state` und `not` (Text oder Liste, `*text*` = kommt darin vor), `above`, `below`, `missing: true` (Attribut darf fehlen). `active_when: []` = leuchtet nie.
+
 Gemeinsame Optionen: `columns` (2), `height` (104), `color`, `haptic` (true).
 
 ## Weitere MYHS-Karten

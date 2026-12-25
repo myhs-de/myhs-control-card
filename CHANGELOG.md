@@ -1,5 +1,10 @@
 # Änderungen – MYHS Control Card
 
+## 1.4.0
+
+- MYHS Eigene Steuerung: Mit `active_when` leuchtet eine Kachel nur, wenn alle Bedingungen passen, auch über andere Entitäten oder Attribute. Eine leere Liste (`[]`) = leuchtet nie
+- Aktive Kacheln übernehmen Farbe und Leuchtstärke aus dem Theme „MYHS Dark 2026“ (`myhs-menu-card-active`, `myhs-menu-glow`)
+
 ## 1.3.1
 
 - Neue Beschreibung mit Bildern, Logo und Symbol
