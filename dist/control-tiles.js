@@ -1,5 +1,5 @@
 /*
- * Control Tiles für Home Assistant – große Auswahlkacheln mit visuellem Editor
+ * MYHS Control Card für Home Assistant – große Auswahlkacheln mit visuellem Editor
  *   custom:control-tiles-licht         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
  *   custom:control-tiles-klima         Modi von Klima und Heizung (Komfort, Eco, Aus …)
  *   custom:control-tiles-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
@@ -7,7 +7,7 @@
  *   custom:control-tiles-beschattung   feste Positionen (Offen, Halb, Zu …)
  *   custom:control-tiles               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.0.1";
+const VERSION = "1.1.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -100,7 +100,7 @@ class TilesBase extends HTMLElement {
   nameOf(id) { return this.attr(id, "friendly_name") || id; }
   call(service, id, data = {}) {
     return Promise.resolve(this._hass.callService(...service.split("."), data, id ? { entity_id: id } : undefined))
-      .catch((e) => { this.haptic("failure"); console.warn(`Control Tiles: ${service} fehlgeschlagen`, e); });
+      .catch((e) => { this.haptic("failure"); console.warn(`MYHS Control Card: ${service} fehlgeschlagen`, e); });
   }
   haptic(type) {
     if (!this._c.haptic) return;
@@ -487,7 +487,7 @@ const loadForm = () => (formReady ??= (async () => {
   const card = await (await window.loadCardHelpers()).createCardElement({ type: "button", entity: "sun.sun" });
   await card.constructor.getConfigElement?.();
   await customElements.whenDefined("ha-form");
-})().catch((e) => { formReady = undefined; console.error("Control Tiles: Editor konnte nicht geladen werden", e); }));
+})().catch((e) => { formReady = undefined; console.error("MYHS Control Card: Editor konnte nicht geladen werden", e); }));
 
 class TilesEditor extends HTMLElement {
   setConfig(config) { this._config = config; this._render(); }
@@ -536,14 +536,14 @@ const define = (tag, cls) => { if (!customElements.get(tag)) customElements.defi
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
 for (const [type, cls, name, description] of [
-  ["control-tiles-licht", TilesLicht, "Auswahlkacheln Licht", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
-  ["control-tiles-klima", TilesKlima, "Auswahlkacheln Klima / Heizung", "Modi wie Komfort, Eco und Aus als große Kacheln"],
-  ["control-tiles-audio", TilesAudio, "Auswahlkacheln Audio (Räume)", "Musik nur hier oder mit Plus in weiteren Räumen"],
-  ["control-tiles-quellen", TilesQuellen, "Auswahlkacheln Sender / Quellen", "Radiosender oder Quellen eines Geräts"],
-  ["control-tiles-beschattung", TilesBeschattung, "Auswahlkacheln Beschattung", "Feste Positionen, Tipp während der Fahrt stoppt"],
-  ["control-tiles", TilesFrei, "Auswahlkacheln (frei belegbar)", "Beliebige Entitäten, Optionen und Aktionen"],
+  ["control-tiles-licht", TilesLicht, "Steuerkachel Licht", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
+  ["control-tiles-klima", TilesKlima, "Steuerkachel Klima / Heizung", "Modi wie Komfort, Eco und Aus als große Kacheln"],
+  ["control-tiles-audio", TilesAudio, "Steuerkachel Audio (Räume)", "Musik nur hier oder mit Plus in weiteren Räumen"],
+  ["control-tiles-quellen", TilesQuellen, "Steuerkachel Sender / Quellen", "Radiosender oder Quellen eines Geräts"],
+  ["control-tiles-beschattung", TilesBeschattung, "Steuerkachel Beschattung", "Feste Positionen, Tipp während der Fahrt stoppt"],
+  ["control-tiles", TilesFrei, "Steuerkachel Frei belegbar", "Beliebige Entitäten, Optionen und Aktionen"],
 ]) {
   define(type, cls);
   if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
 }
-console.info(`%c CONTROL TILES %c ${VERSION} `, "background:#00bcd4;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
+console.info(`%c MYHS CONTROL CARD %c ${VERSION} `, "background:#00bcd4;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");

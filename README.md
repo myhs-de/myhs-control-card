@@ -1,4 +1,4 @@
-# Control Tiles
+# MYHS Control Card
 
 Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visuellem Editor auf Deutsch.
 
@@ -14,10 +14,10 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 ## Installation über HACS
 
 1. HACS öffnen, oben rechts ⋮ → **Benutzerdefinierte Repositories**.
-2. `https://github.com/myhs-de/control-tiles` eintragen, Typ **Dashboard**.
-3. **Control Tiles** herunterladen und die Seite neu laden.
+2. `https://github.com/myhs-de/myhs-control-card` eintragen, Typ **Dashboard**.
+3. **MYHS Control Card** herunterladen und die Seite neu laden.
 
-In Home Assistant heißen die Karten **Auswahlkacheln …** (Karte hinzufügen, Suche: „Auswahl“).
+In Home Assistant heißen die Karten **Steuerkachel …** (Karte hinzufügen, Suche: „Steuerkachel“).
 
 ## Beispiele
 
