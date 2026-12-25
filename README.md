@@ -17,7 +17,7 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 2. `https://github.com/myhs-de/myhs-control-card` eintragen, Typ **Dashboard**.
 3. **MYHS Control Card** herunterladen und die Seite neu laden.
 
-In Home Assistant heißen die Karten **MYHS Light Scenes Card**, **MYHS Climate Modes Card** usw. (Karte hinzufügen, Suche: „MYHS“).
+In Home Assistant heißen die Karten **MYHS Scenes**, **MYHS Modes** usw. (Karte hinzufügen, Suche: „MYHS“).
 
 ## Beispiele
 
