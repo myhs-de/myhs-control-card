@@ -136,6 +136,19 @@ Je Bedingung: `entity` (leer = die Kachel), `attribute`, `state` und `not` (Text
 
 Gemeinsame Optionen: `columns` (2), `height` (104), `color`, `haptic` (true).
 
+## Form der Kacheln im Theme
+
+Ohne Angaben: Symbol über dem Namen, beides mittig, 104 px hoch. Beispiel für flache Kacheln mit dem Symbol links:
+
+```yaml
+myhs-tile-height: "60px"
+myhs-tile-direction: "row"
+myhs-tile-justify: "flex-start"
+myhs-tile-padding: "0 12px 0 16px"
+```
+
+Möglich sind `myhs-tile-` + `height`, `direction`, `align`, `justify`, `gap`, `padding`, `icon-size`, `icon-box`, `font-size`, `wrap`, `plus-top`, `plus-space`. Für 3 oder 4 Kacheln pro Reihe gibt es `myhs-tile-narrow-` + `height`, `direction`, `align`, `justify`, `gap`, `padding`, `icon-size`, `icon-box`.
+
 ## Weitere MYHS-Karten
 
 - [MYHS Entity Card](https://github.com/myhs-de/myhs-entity-card): Kacheln für einzelne Geräte

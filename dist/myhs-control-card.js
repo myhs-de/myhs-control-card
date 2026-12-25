@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -29,19 +29,25 @@ window.addEventListener?.("pointerdown", () => { byKeyboard = false; }, { captur
 const CSS = `
 :host{display:block;-webkit-tap-highlight-color:transparent}
 .grid{display:grid;grid-template-columns:repeat(var(--k-cols,2),minmax(0,1fr));gap:var(--grid-card-gap,8px)}
+/* Form der Kacheln: über das Theme einstellbar (myhs-tile-…), .eng = 3 oder 4 pro Reihe (myhs-tile-narrow-…) */
+.grid{--t-h:var(--myhs-tile-height,104px);--t-d:var(--myhs-tile-direction,column);--t-a:var(--myhs-tile-align,center);--t-j:var(--myhs-tile-justify,center);--t-g:var(--myhs-tile-gap,10px);
+  --t-p:var(--myhs-tile-padding,0 8px);--t-i:var(--myhs-tile-icon-size,30px);--t-b:var(--myhs-tile-icon-box,38px);--t-f:var(--myhs-tile-font-size,15px);--t-w:var(--myhs-tile-wrap,nowrap)}
+.grid.eng{--t-h:var(--myhs-tile-narrow-height,var(--myhs-tile-height,104px));--t-d:var(--myhs-tile-narrow-direction,column);--t-a:var(--myhs-tile-narrow-align,center);--t-j:var(--myhs-tile-narrow-justify,center);--t-g:var(--myhs-tile-narrow-gap,10px);
+  --t-p:var(--myhs-tile-narrow-padding,0 8px);--t-i:var(--myhs-tile-narrow-icon-size,30px);--t-b:var(--myhs-tile-narrow-icon-box,38px);--t-w:nowrap}
 .hint{padding:16px;color:var(--secondary-text-color);font-size:14px}
-ha-card{position:relative;height:var(--k-h,104px);box-sizing:border-box;overflow:hidden;transition:none;cursor:pointer;outline:none;
+ha-card{position:relative;height:var(--k-h,var(--t-h));box-sizing:border-box;overflow:hidden;transition:none;cursor:pointer;outline:none;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;color:var(--text-color,var(--primary-text-color));
   --k-i:var(--text-color,var(--primary-text-color))}
 ha-card.gone{opacity:.45;cursor:default}
 ha-card[hidden]{display:none}
 ha-card.keys:focus-visible{box-shadow:inset 0 0 0 2px var(--k-c)}
-.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 8px;pointer-events:none}
-.in ha-icon{display:flex;align-items:center;justify-content:center;height:38px;--mdc-icon-size:30px;
+.in{position:absolute;inset:0;display:flex;flex-direction:var(--t-d);align-items:var(--t-a);justify-content:var(--t-j);gap:var(--t-g);padding:var(--t-p);box-sizing:border-box;pointer-events:none}
+ha-card:has(.plus:not([hidden])) .in{padding-right:var(--myhs-tile-plus-space,8px)}
+.in ha-icon{display:flex;align-items:center;justify-content:center;flex:none;height:var(--t-b);--mdc-icon-size:var(--t-i);
   /* Symbolfarbe fest vorgeben: Pop-up und Theme setzen sie sonst auf die Textfarbe */
   color:var(--k-i)!important;--card-mod-icon-color:var(--k-i)!important;--icon-color:var(--k-i)!important;--state-icon-color:var(--k-i)!important;
   --tile-color:var(--k-i)!important;--bubble-icon-color:var(--k-i)!important;--icon-primary-color:var(--k-i)!important}
-.in span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:var(--ha-font-weight-normal,400);line-height:1.2;color:var(--primary-text-color)}
+.in span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:var(--t-w);hyphens:auto;-webkit-hyphens:auto;font-size:var(--t-f);font-weight:var(--ha-font-weight-normal,400);line-height:1.2;color:var(--primary-text-color)}
 /* Aktiv: dunkle Füllung mit Verlauf in der Farbe der Kategorie */
 /* --myhs-menu-card-active und --myhs-menu-glow kommen aus dem Theme „MYHS Dark 2026“ */
 ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);background:linear-gradient(135deg,rgba(var(--k-rgb),var(--k-g)) 0%,rgba(var(--k-rgb),var(--k-g)) 14%,rgba(var(--k-rgb),0) 68%) border-box,
@@ -50,7 +56,7 @@ ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);background:linear-gr
   background-color:var(--myhs-menu-card-active,#222);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 ha-card.on .in span{color:#fff}
 /* Plus/Minus: Tippfläche 44 px, sichtbares Feld 28 px */
-.plus{position:absolute;top:0;right:0;width:44px;height:44px;margin:0;padding:0;border:none;background:none;cursor:pointer;outline:none;touch-action:manipulation;--k-p:var(--primary-text-color)}
+.plus{position:absolute;top:var(--myhs-tile-plus-top,0px);right:0;width:44px;height:44px;margin:0;padding:0;border:none;background:none;cursor:pointer;outline:none;touch-action:manipulation;--k-p:var(--primary-text-color)}
 .on .plus{--k-p:#fff}
 .plus[hidden]{display:none}
 .plus::before{content:"";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:6px;background:var(--k-p);opacity:.07}
@@ -88,7 +94,8 @@ class TilesBase extends HTMLElement {
       this._empty = this.shadowRoot.querySelector(".empty");
     }
     this._grid.style.setProperty("--k-cols", this._c.columns);
-    this._grid.style.setProperty("--k-h", `${this._c.height}px`);
+    this._grid.classList.toggle("eng", +this._c.columns > 2);
+    if (config.height) this._grid.style.setProperty("--k-h", `${config.height}px`); else this._grid.style.removeProperty("--k-h");   // ohne eigene Höhe gilt das Theme
     this._update();
   }
   set hass(hass) { this._hass = hass; this._update(); }

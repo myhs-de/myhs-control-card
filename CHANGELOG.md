@@ -1,5 +1,10 @@
 # Änderungen – MYHS Control Card
 
+## 1.6.0
+
+- Form der Kacheln im Theme einstellbar (`myhs-tile-…`): Höhe, Symbol über oder neben dem Namen, Ausrichtung, Abstände und Größen. Ohne Angaben bleibt alles wie bisher
+- Eine im Editor eingestellte Höhe hat weiter Vorrang vor dem Theme
+
 ## 1.5.0
 
 - Beschriftung der Kacheln wie in der Loxone-App: 15 px Regular statt 14 px Bold (sehr schmale Kacheln 14 px)
