@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.5.0
+
+- Beschriftung der Kacheln wie in der Loxone-App: 15 px Regular statt 14 px Bold (sehr schmale Kacheln 14 px)
+
 ## 1.4.0
 
 - MYHS Eigene Steuerung: Mit `active_when` leuchtet eine Kachel nur, wenn alle Bedingungen passen, auch über andere Entitäten oder Attribute. Eine leere Liste (`[]`) = leuchtet nie

@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -41,7 +41,7 @@ ha-card.keys:focus-visible{box-shadow:inset 0 0 0 2px var(--k-c)}
   /* Symbolfarbe fest vorgeben: Pop-up und Theme setzen sie sonst auf die Textfarbe */
   color:var(--k-i)!important;--card-mod-icon-color:var(--k-i)!important;--icon-color:var(--k-i)!important;--state-icon-color:var(--k-i)!important;
   --tile-color:var(--k-i)!important;--bubble-icon-color:var(--k-i)!important;--icon-primary-color:var(--k-i)!important}
-.in span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.2;color:var(--primary-text-color)}
+.in span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:var(--ha-font-weight-normal,400);line-height:1.2;color:var(--primary-text-color)}
 /* Aktiv: dunkle Füllung mit Verlauf in der Farbe der Kategorie */
 /* --myhs-menu-card-active und --myhs-menu-glow kommen aus dem Theme „MYHS Dark 2026“ */
 ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);background:linear-gradient(135deg,rgba(var(--k-rgb),var(--k-g)) 0%,rgba(var(--k-rgb),var(--k-g)) 14%,rgba(var(--k-rgb),0) 68%) border-box,
@@ -60,7 +60,7 @@ ha-card.on .in span{color:#fff}
 .plus.minus .v{display:none}
 /* Schmale Kacheln (3–4 pro Reihe): kleineres Feld in der Ecke, damit das Symbol frei bleibt */
 ha-card{container-type:inline-size}
-@container (max-width:120px){.plus{width:34px;height:34px}.plus::before{top:5px;right:5px;width:20px;height:20px;border-radius:5px}.plus svg{top:10px;right:10px;width:10px;height:10px;stroke-width:2}}
+@container (max-width:120px){.in span{font-size:14px}.plus{width:34px;height:34px}.plus::before{top:5px;right:5px;width:20px;height:20px;border-radius:5px}.plus svg{top:10px;right:10px;width:10px;height:10px;stroke-width:2}}
 `;
 
 /* ======================================================================= */
