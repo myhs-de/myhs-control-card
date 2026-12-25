@@ -1,9 +1,5 @@
 # Änderungen – MYHS Control Card
 
-## 1.7.0
-
-- Farbverlauf aktiver Kacheln läuft gerade von oben nach unten, passend zu den MYHS Pop-ups und der Entity Card
-
 ## 1.6.0
 
 - Form der Kacheln im Theme einstellbar (`myhs-tile-…`): Höhe, Symbol über oder neben dem Namen, Ausrichtung, Abstände und Größen. Ohne Angaben bleibt alles wie bisher
