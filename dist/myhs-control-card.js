@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -50,10 +50,12 @@ ha-card:has(.plus:not([hidden])) .in{padding-right:var(--myhs-tile-plus-space,8p
 .in span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:var(--t-w);hyphens:auto;-webkit-hyphens:auto;font-size:var(--t-f);font-weight:var(--ha-font-weight-normal,400);line-height:1.2;color:var(--primary-text-color)}
 /* Aktiv: dunkle Füllung mit Verlauf in der Farbe der Kategorie */
 /* --myhs-menu-card-active und --myhs-menu-glow kommen aus dem Theme „MYHS Dark 2026“ */
-ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);background:linear-gradient(135deg,rgba(var(--k-rgb),var(--k-g)) 0%,rgba(var(--k-rgb),var(--k-g)) 14%,rgba(var(--k-rgb),0) 68%) border-box,
+ha-card.on{--k-i:var(--k-c);--k-g:var(--myhs-menu-glow,.28);--k-f:linear-gradient(180deg,rgba(var(--k-rgb),calc(var(--k-g)*1)) 0%,rgba(var(--k-rgb),calc(var(--k-g)*.76)) 25%,rgba(var(--k-rgb),calc(var(--k-g)*.39)) 55%,rgba(var(--k-rgb),calc(var(--k-g)*.11)) 82%,rgba(var(--k-rgb),0) 100%) border-box,
   var(--myhs-menu-card-active,linear-gradient(color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent),color-mix(in srgb,var(--text-color,var(--primary-text-color)) 9%,transparent)) border-box,
   linear-gradient(rgba(var(--k-rgb),.05),rgba(var(--k-rgb),.03)) border-box,linear-gradient(180deg,#262626 0%,#202020 100%) border-box);
   background-color:var(--myhs-menu-card-active,#222);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* .on.on + !important: ältere Themes legen hier per UIX noch einen schrägen Verlauf darüber */
+ha-card.on.on{background:var(--k-f)!important}
 ha-card.on .in span{color:#fff}
 /* Plus/Minus: Tippfläche 44 px, sichtbares Feld 28 px */
 .plus{position:absolute;top:var(--myhs-tile-plus-top,0px);right:0;width:44px;height:44px;margin:0;padding:0;border:none;background:none;cursor:pointer;outline:none;touch-action:manipulation;--k-p:var(--primary-text-color)}
