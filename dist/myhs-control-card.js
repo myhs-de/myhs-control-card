@@ -1,13 +1,13 @@
 /*
  * MYHS Control Card für Home Assistant – große Auswahlkacheln mit visuellem Editor
- *   custom:control-tiles-licht         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
- *   custom:control-tiles-klima         Modi von Klima und Heizung (Komfort, Eco, Aus …)
- *   custom:control-tiles-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
- *   custom:control-tiles-quellen       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
- *   custom:control-tiles-beschattung   feste Positionen (Offen, Halb, Zu …)
- *   custom:control-tiles               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
+ *   custom:control-light         Stimmungen mehrerer Räume, Plus mischt dazu, Kachel „Adaptiv“
+ *   custom:control-climate         Modi von Klima und Heizung (Komfort, Eco, Aus …)
+ *   custom:control-audio         Räume: Tipp = nur hier, Plus = Raum dazunehmen, Minus = Raum herausnehmen
+ *   custom:control-source       Sender bzw. Quellen eines Lautsprechers, Fernsehers oder Receivers
+ *   custom:control-cover   feste Positionen (Offen, Halb, Zu …)
+ *   custom:control-custom               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -581,6 +581,16 @@ const DEMOS = {
     states: ["a", "b", "c", "d"].map((x) => demoState(`switch.${x}`, x < "c" ? "on" : "off")) }),
 };
 
+/* Bezeichnung im YAML-Code: neu → alt. Beide zeigen dieselbe Karte, die alte bleibt für bestehende Dashboards. */
+const OLD = {
+  "control-light": "control-tiles-licht",
+  "control-climate": "control-tiles-klima",
+  "control-audio": "control-tiles-audio",
+  "control-source": "control-tiles-quellen",
+  "control-cover": "control-tiles-beschattung",
+  "control-custom": "control-tiles",
+};
+const NEW = Object.fromEntries(Object.entries(OLD).map(([a, b]) => [b, a]));
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
@@ -594,6 +604,8 @@ for (const [type, cls, name, description] of [
 ]) {
   withDemo(cls, DEMOS[type]);
   define(type, cls);
-  if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
+  const tag = NEW[type];
+  define(tag, class extends cls {});
+  if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true });
 }
 console.info(`%c MYHS CONTROL CARD %c ${VERSION} `, "background:#00bcd4;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
