@@ -536,12 +536,12 @@ const define = (tag, cls) => { if (!customElements.get(tag)) customElements.defi
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
 for (const [type, cls, name, description] of [
-  ["control-tiles-licht", TilesLicht, "MYHS Control Light", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
-  ["control-tiles-klima", TilesKlima, "MYHS Control Climate", "Modi wie Komfort, Eco und Aus als große Kacheln"],
-  ["control-tiles-audio", TilesAudio, "MYHS Control Audio", "Musik nur hier oder mit Plus in weiteren Räumen"],
-  ["control-tiles-quellen", TilesQuellen, "MYHS Control Source", "Radiosender oder Quellen eines Geräts"],
-  ["control-tiles-beschattung", TilesBeschattung, "MYHS Control Cover", "Feste Positionen, Tipp während der Fahrt stoppt"],
-  ["control-tiles", TilesFrei, "MYHS Control Custom", "Beliebige Entitäten, Optionen und Aktionen"],
+  ["control-tiles-licht", TilesLicht, "MYHS Light Control Card", "Stimmungen mehrerer Räume, mit Plus zum Dazumischen und Adaptive Lighting"],
+  ["control-tiles-klima", TilesKlima, "MYHS Climate Control Card", "Modi wie Komfort, Eco und Aus als große Kacheln"],
+  ["control-tiles-audio", TilesAudio, "MYHS Audio Control Card", "Musik nur hier oder mit Plus in weiteren Räumen"],
+  ["control-tiles-quellen", TilesQuellen, "MYHS Source Control Card", "Radiosender oder Quellen eines Geräts"],
+  ["control-tiles-beschattung", TilesBeschattung, "MYHS Cover Control Card", "Feste Positionen, Tipp während der Fahrt stoppt"],
+  ["control-tiles", TilesFrei, "MYHS Custom Control Card", "Beliebige Entitäten, Optionen und Aktionen"],
 ]) {
   define(type, cls);
   if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
