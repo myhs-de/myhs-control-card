@@ -19,6 +19,10 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 
 In Home Assistant heißen die Karten **MYHS Licht-Steuerung**, **MYHS Klima-Steuerung** usw. (Karte hinzufügen, Suche: „MYHS“).
 
+## Neu in 1.2.0
+
+- Vorschaubilder mit Beispieldaten in „Karte hinzufügen“; auf schmalen Kacheln kleineres Plus
+
 ## Beispiele
 
 ```yaml

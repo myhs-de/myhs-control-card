@@ -7,7 +7,7 @@
  *   custom:control-tiles-beschattung   feste Positionen (Offen, Halb, Zu …)
  *   custom:control-tiles               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.1.2";
+const VERSION = "1.2.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -57,6 +57,9 @@ ha-card.on .in span{color:#fff}
 .plus:active::before,.plus:focus-visible::before{opacity:.25}
 .plus svg{position:absolute;top:15px;right:15px;width:14px;height:14px;stroke:var(--k-p);stroke-width:1.6;stroke-linecap:round;pointer-events:none}
 .plus.minus .v{display:none}
+/* Schmale Kacheln (3–4 pro Reihe): kleineres Feld in der Ecke, damit das Symbol frei bleibt */
+ha-card{container-type:inline-size}
+@container (max-width:120px){.plus{width:34px;height:34px}.plus::before{top:5px;right:5px;width:20px;height:20px;border-radius:5px}.plus svg{top:10px;right:10px;width:10px;height:10px;stroke-width:2}}
 `;
 
 /* ======================================================================= */
@@ -532,6 +535,52 @@ class TilesEditor extends HTMLElement {
 }
 
 /* ---------- Anmelden ---------- */
+/* ======================================================================= */
+/*  Vorschaubilder in der Kartenauswahl                                    */
+/* ======================================================================= */
+/* Nur in „Karte hinzufügen“ zeichnet die Karte Beispieldaten statt eines zufälligen Geräts. Im Dashboard und beim Bearbeiten gilt immer das echte Gerät. */
+const inPicker = (el) => {
+  for (let host = el.getRootNode()?.host, n = 0; host && n < 4; host = host.getRootNode()?.host, n++) if (host.localName === "hui-card-picker") return true;
+  return false;
+};
+const AGO = (min) => new Date(Date.now() - min * 60000).toISOString();
+const demoState = (id, state, attributes = {}, min = 90) => ({ entity_id: id, state, attributes, last_changed: AGO(min), last_updated: AGO(min) });
+function showDemo(el, make) {
+  if (el._demo || !make || !inPicker(el)) return;
+  el._demo = true;
+  const { config, states, width, ...more } = make();
+  const draw = (hass) => {
+    el._hass = { ...hass, states: Object.fromEntries(states.map((x) => [x.entity_id, x])), callService: async () => {}, hassUrl: (x) => x, ...more };
+    el.setConfig(config);
+  };
+  const first = el._hass;
+  Object.defineProperty(el, "hass", { configurable: true, get: () => el._hass, set: (h) => { if (h && !el._drawn) { el._drawn = true; draw(h); } } });
+  if (first) el.hass = first;
+  el.style.width = "100%";
+  el.style.height = "auto";
+  el.style.maxWidth = width || "180px";
+}
+/* vor dem Anmelden einklinken: läuft vor dem connectedCallback der Karte */
+function withDemo(cls, make) {
+  const run = cls.prototype.connectedCallback;
+  cls.prototype.connectedCallback = function () { showDemo(this, make); run?.call(this); if (this._demo) this.classList.remove("fill"); };
+}
+const DEMOS = {
+  "control-tiles-licht": () => ({ config: { height: 84, scenes: [{ entity: "scene.a", name: "Hell", icon: "mdi:white-balance-sunny", rooms: ["light.a", "light.b"] }, { entity: "scene.b", name: "Abend", icon: "mdi:sofa-outline", rooms: ["light.a", "light.b"] },
+    { entity: "scene.c", name: "Kochen", icon: "mdi:chef-hat", rooms: ["light.a"] }, { entity: "scene.d", name: "Essen", icon: "mdi:silverware-fork-knife", rooms: ["light.b"] }] },
+    states: [demoState("light.a", "on"), demoState("light.b", "on"), demoState("scene.a", AGO(80)), demoState("scene.b", AGO(200)), demoState("scene.c", AGO(60)), demoState("scene.d", AGO(300))] }),
+  "control-tiles-klima": () => ({ config: { height: 84, entity: "climate.demo", mode_entity: "input_select.demo" },
+    states: [demoState("climate.demo", "heat"), demoState("input_select.demo", "Komfort", { options: ["Komfort", "Eco", "Nacht", "Aus"] })] }),
+  "control-tiles-audio": () => ({ config: { height: 84, rooms: [["a", "Wohnen"], ["b", "Küche"], ["c", "Bad"], ["d", "Büro"]].map(([x, name]) => ({ entity: `media_player.${x}`, name, icon: "mdi:speaker" })) },
+    states: ["a", "b", "c", "d"].map((x) => demoState(`media_player.${x}`, x < "c" ? "playing" : "paused", { supported_features: GROUPING, group_members: x < "c" ? ["media_player.a", "media_player.b"] : [`media_player.${x}`] })) }),
+  "control-tiles-quellen": () => ({ config: { height: 84, entity: "media_player.demo", sources: [["Radio", "mdi:radio"], ["Musik", "mdi:music"], ["TV", "mdi:television"], ["Podcast", "mdi:podcast"]].map(([source, icon]) => ({ source, icon })) },
+    states: [demoState("media_player.demo", "playing", { source: "Radio" })] }),
+  "control-tiles-beschattung": () => ({ config: { height: 84, entity: "cover.demo", positions: [{ name: "Offen", position: 100, icon: "mdi:window-shutter-open" }, { name: "Halb", position: 50, icon: "mdi:window-shutter-settings" }, { name: "Schatten", position: 20, icon: "mdi:sun-angle-outline" }, { name: "Zu", position: 0, icon: "mdi:window-shutter" }] },
+    states: [demoState("cover.demo", "open", { current_position: 50, supported_features: 15 })] }),
+  "control-tiles": () => ({ config: { height: 84, tiles: [{ entity: "switch.a", name: "Zuhause", icon: "mdi:home", color: "green" }, { entity: "switch.b", name: "Party", icon: "mdi:party-popper", color: "pink" }, { entity: "switch.c", name: "Urlaub", icon: "mdi:airplane", color: "blue" }, { entity: "switch.d", name: "Gäste", icon: "mdi:account-group", color: "amber" }] },
+    states: ["a", "b", "c", "d"].map((x) => demoState(`switch.${x}`, x < "c" ? "on" : "off")) }),
+};
+
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
 define("control-tiles-editor", TilesEditor);
 window.customCards = window.customCards || [];
@@ -543,6 +592,7 @@ for (const [type, cls, name, description] of [
   ["control-tiles-beschattung", TilesBeschattung, "MYHS Beschattungs-Steuerung", "Feste Positionen, Tipp während der Fahrt stoppt"],
   ["control-tiles", TilesFrei, "MYHS Eigene Steuerung", "Beliebige Entitäten, Optionen und Aktionen"],
 ]) {
+  withDemo(cls, DEMOS[type]);
   define(type, cls);
   if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
 }
