@@ -1,6 +1,23 @@
+![MYHS Control Card](images/banner.png)
+
 # MYHS Control Card
 
-Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visuellem Editor auf Deutsch.
+Große Auswahlkacheln für Home Assistant: Lichtstimmungen, Klima-Modi, Musik in mehreren Räumen, Sender und Rollladen-Positionen. Ideal für Pop-ups und komplett im visuellen Editor auf Deutsch einstellbar.
+
+- **Dazumischen:** Das Plus nimmt eine Stimmung oder einen Raum dazu, mehrere Kacheln leuchten gleichzeitig
+- **Adaptive Lighting:** eigene Kachel „Adaptiv“, die leuchtet, solange das Tageslicht steuert
+- **Musik in Räumen:** Tipp = nur hier, Plus = Raum dazu, Minus = Raum heraus
+- **Farben je Kategorie**, passend zu hellen und dunklen Themes
+
+## Alle Karten
+
+![Alle Karten, heller Modus](images/karten-hell.png)
+
+<details><summary>Dunkler Modus</summary>
+
+![Alle Karten, dunkler Modus](images/karten-dunkel.png)
+
+</details>
 
 | Karte | Typ | Tipp | Oben rechts |
 |---|---|---|---|
@@ -11,23 +28,57 @@ Große Auswahlkacheln für Home Assistant im Stil der Licht-Stimmungen, mit visu
 | Beschattung | `custom:myhs-cover-control-card` | Position anfahren, während der Fahrt stoppen | – |
 | Frei belegbar | `custom:myhs-custom-control-card` | schalten, Option wählen oder eigene Aktion | – |
 
-## Installation über HACS
+## So funktioniert das Plus
 
-1. HACS öffnen, oben rechts ⋮ → **Benutzerdefinierte Repositories**.
+![Stimmungen dazumischen](images/mischen-hell.png)
+
+Ein normaler Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, sobald in einem anderen Raum schon eine Stimmung läuft.
+
+## Installation
+
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=myhs-de&repository=myhs-control-card&category=plugin)
+
+Oder von Hand:
+
+1. In HACS oben rechts ⋮ → **Benutzerdefinierte Repositories** öffnen.
 2. `https://github.com/myhs-de/myhs-control-card` eintragen, Typ **Dashboard**.
-3. **MYHS Control Card** herunterladen und die Seite neu laden.
+3. **MYHS Control Card** herunterladen und Home Assistant neu laden.
 
-In Home Assistant heißen die Karten **MYHS Licht-Steuerung**, **MYHS Klima-Steuerung** usw. (Karte hinzufügen, Suche: „MYHS“).
-
-## Neu in 1.3.0
-
-- Neue Bezeichnungen im YAML-Code, z. B. `custom:myhs-light-control-card`. Die bisherigen (`custom:control-tiles-licht`) funktionieren weiter
-
-## Neu in 1.2.0
-
-- Vorschaubilder mit Beispieldaten in „Karte hinzufügen“; auf schmalen Kacheln kleineres Plus
+Danach „Karte hinzufügen“ öffnen und nach **MYHS** suchen.
 
 ## Beispiele
+
+Stimmungen für einen Bereich mit mehreren Räumen. Ein Schalter von Adaptive Lighting wird zur Kachel „Adaptiv“:
+
+```yaml
+type: custom:myhs-light-control-card
+entity: light.erdgeschoss
+scenes:
+  - entity: switch.adaptives_licht_wohnbereich
+    name: Adaptiv
+    icon: mdi:weather-sunset-up
+    rooms:
+      - light.kuche
+      - light.esszimmer
+  - entity: scene.erdgeschoss_hell
+    name: Hell
+    icon: mdi:white-balance-sunny
+    rooms:
+      - light.kuche
+      - light.esszimmer
+  - entity: script.szene_kuche_kochen
+    name: Kochen
+    icon: mdi:chef-hat
+    rooms:
+      - light.kuche
+  - entity: scene.esszimmer_hell
+    name: Essen
+    icon: mdi:silverware-fork-knife
+    rooms:
+      - light.esszimmer
+```
+
+Klima oder Heizung (die Modi findet die Karte selbst):
 
 ```yaml
 type: custom:myhs-climate-control-card
@@ -68,3 +119,10 @@ tiles:
 ```
 
 Gemeinsame Optionen: `columns` (2), `height` (104), `color`, `haptic` (true).
+
+## Weitere MYHS-Karten
+
+- [MYHS Entity Card](https://github.com/myhs-de/myhs-entity-card): Kacheln für einzelne Geräte
+- [MYHS Navigation Bar](https://github.com/myhs-de/myhs-navigation-bar): Navigationsleiste und Kopfleiste
+
+Ältere Bezeichnungen wie `custom:control-tiles-licht` funktionieren weiter. Alle Änderungen stehen im [Änderungsprotokoll](CHANGELOG.md).
