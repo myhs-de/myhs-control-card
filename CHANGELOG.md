@@ -7,7 +7,7 @@
 
 ## 1.5.0
 
-- Beschriftung der Kacheln wie in der Loxone-App: 15 px Regular statt 14 px Bold (sehr schmale Kacheln 14 px)
+- Beschriftung der Kacheln: 15 px Regular statt 14 px Bold (sehr schmale Kacheln 14 px)
 
 ## 1.4.0
 
