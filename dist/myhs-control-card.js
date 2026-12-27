@@ -7,13 +7,26 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
   yellow: ["Gelb", "255,227,66"], amber: ["Amber", "255,160,0"], orange: ["Orange", "255,112,32"], red: ["Rot", "244,67,54"],
   pink: ["Pink", "233,30,99"], purple: ["Lila", "146,107,199"], blue: ["Blau", "33,150,243"], cyan: ["Türkis", "0,188,212"],
   green: ["Grün", "76,175,80"], light_green: ["Hellgrün", "139,195,74"],
+};
+const REF_FONTS = () => {
+  if (!document.head || document.getElementById("myhs-loxone-reference-fonts")) return;
+  const root = (typeof window.MYHS_LOXONE_ASSET_ROOT === "string" ? window.MYHS_LOXONE_ASSET_ROOT : "/local/myhs/loxone").replace(/\/$/, "");
+  const style = document.createElement("style"); style.id = "myhs-loxone-reference-fonts";
+  style.textContent = [400, 500, 600, 700].map(w => '@font-face{font-family:"MYHS Loxone Reference";font-style:normal;font-weight:' + w +
+    ';font-display:swap;src:url("' + root + '/fonts/loxone-' + (w === 400 ? "regular" : "semibold") + '.woff") format("woff")}').join("\n");
+  document.head.append(style);
+};
+const inRefPopup = (el) => {
+  for (let n = el; n; n = n.assignedSlot || n.parentNode || n.host)
+    if (n.localName === "myhs-popup-flaeche" || n.classList?.contains("bubble-pop-up")) return true;
+  return false;
 };
 const GONE = ["unavailable", "unknown"];
 const domainOf = (id) => (id || "").split(".")[0];
@@ -67,6 +80,54 @@ ha-card.on .in span{color:#fff}
 /* Schmale Kacheln (3–4 pro Reihe): kleineres Feld in der Ecke, damit das Symbol frei bleibt */
 ha-card{container-type:inline-size}
 @container (max-width:120px){.in span{font-size:14px}.plus{width:34px;height:34px}.plus::before{top:5px;right:5px;width:20px;height:20px;border-radius:5px}.plus svg{top:10px;right:10px;width:10px;height:10px;stroke-width:2}}
+/* One reference style for all six control types. Keep all existing actions and configured columns/heights. */
+.grid.lx-reference {
+  gap: var(--myhs-lx-grid-gap,12px);
+  --t-h:var(--myhs-control-height,104px);
+  --t-d:var(--myhs-tile-direction,column);--t-a:var(--myhs-tile-align,center);--t-j:var(--myhs-tile-justify,center);
+  --t-g:var(--myhs-control-gap,8px);--t-p:var(--myhs-tile-padding,12px 8px);
+  --t-i:var(--myhs-control-icon-size,32px);--t-b:38px;--t-f:var(--myhs-control-font-size,15px);--t-w:normal;
+  --control-surface:var(--myhs-card-glass,var(--ha-card-background,var(--card-background-color,#fff)));
+  --control-filter:var(--ha-card-backdrop-filter,none);--control-shadow:var(--myhs-lx-shadow,none);
+  font-family:"MYHS Loxone Reference","LOXONE Sans",var(--primary-font-family,sans-serif),sans-serif;font-synthesis:none;
+}
+.grid.lx-reference.eng {
+  --t-h:var(--myhs-control-narrow-height,var(--myhs-control-height,104px));--t-d:var(--myhs-tile-narrow-direction,column);
+  --t-a:var(--myhs-tile-narrow-align,center);--t-j:var(--myhs-tile-narrow-justify,center);
+  --t-g:var(--myhs-control-gap,8px);--t-p:var(--myhs-tile-narrow-padding,10px 6px);
+  --t-i:var(--myhs-control-narrow-icon-size,30px);--t-b:36px;--t-f:var(--myhs-control-narrow-font-size,14px);
+}
+.grid.lx-reference.lx-popup {
+  --control-surface:var(--myhs-lx-popup-card-surface,var(--myhs-menu-card,var(--ha-card-background,var(--card-background-color,#fff))));
+  --control-filter:none;--control-shadow:none;
+}
+/* Stronger selectors than the generic theme's ha-card.on rule; do not overwrite explicit photo/category overrides. */
+.grid.lx-reference:not(.lx-custom-surface) ha-card {
+  background:var(--control-surface)!important;box-shadow:var(--control-shadow)!important;
+  -webkit-backdrop-filter:var(--control-filter);backdrop-filter:var(--control-filter);border:0!important;border-radius:14px;
+}
+.grid.lx-reference:not(.lx-custom-surface) ha-card.on {
+  --k-i:var(--k-c);background:var(--control-surface)!important;background:color-mix(in srgb,var(--k-c) 22%,var(--control-surface))!important;border:0!important;
+}
+.grid.lx-reference .in span {
+  color:var(--myhs-lx-on-surface,var(--primary-text-color));font-family:inherit;font-weight:400;
+  font-size:var(--t-f);line-height:20px;letter-spacing:0;text-align:center;max-height:40px;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.grid.lx-reference .on .in span {color:var(--myhs-lx-on-surface,var(--primary-text-color));}
+.grid.lx-reference.eng .in span {line-height:18px;max-height:36px}
+.grid.lx-reference.lx-compact {--t-d:row;--t-b:28px;--t-i:24px;--t-g:6px;--t-p:4px 8px}
+.grid.lx-reference.lx-compact .in span {line-height:18px;max-height:36px}
+.grid.lx-reference .plus {--k-p:var(--myhs-lx-on-surface,var(--primary-text-color));}
+.grid.lx-reference .plus::before {top:8px;right:8px;border-radius:8px;background:var(--myhs-dashboard-button-fill,rgba(0,0,0,.05));opacity:1}
+.grid.lx-reference .plus:active::before {background:var(--myhs-dashboard-button-pressed,rgba(0,0,0,.12));opacity:1}
+.grid.lx-reference .plus:focus-visible {box-shadow:inset 0 0 0 2px var(--k-c);border-radius:8px}
+.grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
+@container (max-width:120px) {
+  .grid.lx-reference .in span {font-size:var(--myhs-control-narrow-font-size,14px);line-height:18px;max-height:36px}
+  .grid.lx-reference .plus {width:34px;height:34px}
+  .grid.lx-reference .plus::before {top:5px;right:5px;width:20px;height:20px;border-radius:6px}
+}
 `;
 
 /* ======================================================================= */
@@ -87,6 +148,7 @@ class TilesBase extends HTMLElement {
     if (!config) throw new Error("Ungültige Konfiguration");
     this._c = { ...this.constructor.base(), ...config };
     this._color = config.color;                // selbst gewählte Farbe
+    this._raw = config;
     this._last = this._shape = null;
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" }).innerHTML = `<style>${CSS}</style><div class="grid"></div><ha-card class="empty" style="height:auto;cursor:default" hidden><div class="hint"></div></ha-card>`;
@@ -95,10 +157,32 @@ class TilesBase extends HTMLElement {
     }
     this._grid.style.setProperty("--k-cols", this._c.columns);
     this._grid.classList.toggle("eng", +this._c.columns > 2);
+    this._grid.classList.toggle("lx-compact", !!config.height && +config.height <= 72);
+    this._grid.classList.toggle("lx-custom-surface", /(?:background(?:-color|-image)?|--k-[a-z]*surface)\s*:/i.test(typeof config.uix?.style === "string" ? config.uix.style : "") ||
+      /(?:background(?:-color|-image)?|--k-[a-z]*surface)\s*:/i.test(typeof config.card_mod?.style === "string" ? config.card_mod.style : ""));
+    this._syncReference();
     if (config.height) this._grid.style.setProperty("--k-h", `${config.height}px`); else this._grid.style.removeProperty("--k-h");   // ohne eigene Höhe gilt das Theme
     this._update();
   }
-  set hass(hass) { this._hass = hass; this._update(); }
+  _syncReference() {
+    if (!this._grid || !this._c) return;
+    const ref = !!(this._raw?.reference_style ?? (getComputedStyle(this).getPropertyValue("--myhs-loxone-reference").trim() === "1"));
+    const popup = inRefPopup(this);
+    this._grid.classList.toggle("lx-reference", ref);
+    this._grid.classList.toggle("lx-popup", ref && popup);
+    if (ref) REF_FONTS();
+  }
+  connectedCallback() {
+    this._syncReference();
+    this._themeObserver?.disconnect();
+    this._themeObserver = new MutationObserver(() => {
+      if (!this._themeFrame) this._themeFrame = requestAnimationFrame(() => { this._themeFrame = 0; if (this.isConnected) this._syncReference(); });
+    });
+    for (let n = this; n; n = n.assignedSlot || n.parentNode || n.host) if (n.nodeType === 1)
+      this._themeObserver.observe(n, { attributes: true, attributeFilter: ["style", "class"] });
+  }
+  disconnectedCallback() { this._themeObserver?.disconnect(); cancelAnimationFrame(this._themeFrame); this._themeFrame = 0; }
+  set hass(hass) { this._hass = hass; this._syncReference(); this._update(); }
   get hass() { return this._hass; }
 
   watched() { return [this._c.entity]; }
@@ -496,7 +580,7 @@ class TilesFrei extends TilesBase {
 /* ======================================================================= */
 const COLOR_OPTIONS = Object.entries(COLORS).map(([value, [label]]) => ({ value, label }));
 const LABELS = { entity: "Entität", scenes: "Stimmungen", modes: "Modi", mode_entity: "Modus-Auswahl (input_select)", rooms: "Räume", sources: "Sender und Quellen", positions: "Positionen", tiles: "Kacheln",
-  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", haptic: "Haptisches Feedback" };
+  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", haptic: "Haptisches Feedback" };
 const HELP = {
   scenes: "Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, wenn in einem anderen Raum schon eine Stimmung läuft.",
   modes: "Leer lassen = alle Modi automatisch.", mode_entity: "Leer lassen = wird automatisch gesucht, sonst die Modi des Geräts.",
@@ -518,6 +602,7 @@ class TilesEditor extends HTMLElement {
   schema() {
     return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
+      { name: "reference_style", selector: { boolean: {} } },
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
         { name: "height", selector: { number: { min: 70, max: 160, step: 1, mode: "slider", unit_of_measurement: "px" } } }] },
       { name: "haptic", selector: { boolean: {} } }] }];
