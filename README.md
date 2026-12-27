@@ -9,6 +9,12 @@ Große Auswahlkacheln für Home Assistant: Lichtstimmungen, Klima-Modi, Musik in
 - **Musik in Räumen:** Tipp = nur hier, Plus = Raum dazu, Minus = Raum heraus
 - **Farben je Kategorie**, passend zu hellen und dunklen Themes
 
+
+### Visueller Editor im neuen MYHS-Design
+
+„Kartendesign“ kann dem Theme folgen oder explizit auf neu beziehungsweise klassisch eingestellt werden. Die Auswahl der Layoutvariante wird nur im neuen Design angezeigt. Leere Kachelhöhen verwenden die zum Layout passende automatische Größe (statt der früher im Editor angezeigten 104 px). Vorhandene Konfigurationen und registrierte Icons wie `local:add-1` bleiben erhalten.
+
+
 ## Alle Karten
 
 ![Alle Karten, heller Modus](images/karten-hell.png)

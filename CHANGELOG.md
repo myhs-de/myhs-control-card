@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.11.0
+
+- Designabhängiger Editor mit optionaler automatischer Höhe, sichtbaren passenden Einstellungen und Erhaltung bestehender YAML-Felder.
+
 ## 1.10.0
 
 - Auswahlkacheln: 16 px Semibold im Popup, 18 px Regular für Raum-/Gewerke-Navigationskacheln; normalbreite Kacheln werden nicht von der schmalen Container-Regel verkleinert.

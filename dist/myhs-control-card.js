@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -667,8 +667,10 @@ class TilesFrei extends TilesBase {
 /* ======================================================================= */
 const COLOR_OPTIONS = Object.entries(COLORS).map(([value, [label]]) => ({ value, label }));
 const LABELS = { entity: "Entität", scenes: "Stimmungen", modes: "Modi", mode_entity: "Modus-Auswahl (input_select)", rooms: "Räume", sources: "Sender und Quellen", positions: "Positionen", tiles: "Kacheln",
-  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", reference_layout: "Referenzlayout (leer = automatisch)", haptic: "Haptisches Feedback" };
+  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", design_mode: "Kartendesign", reference_layout: "Referenzlayout (leer = automatisch)", haptic: "Haptisches Feedback" };
 const HELP = {
+  design_mode: "Theme folgen nutzt das aktive Theme; klassisch ist weiterhin verfügbar.",
+  height: "Leer = automatische Höhe des Designs. Alte 104-px-Werte im Raum-/Gewerke-Layout gelten weiterhin als automatisch.",
   scenes: "Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, wenn in einem anderen Raum schon eine Stimmung läuft.",
   modes: "Leer lassen = alle Modi automatisch.", mode_entity: "Leer lassen = wird automatisch gesucht, sonst die Modi des Geräts.",
   rooms: "Tipp = Musik nur in diesem Raum. Plus nimmt den Raum dazu, Minus nimmt ihn heraus (z. B. Sonos).",
@@ -686,13 +688,26 @@ class TilesEditor extends HTMLElement {
   setConfig(config) { this._config = config; this._render(); }
   set hass(h) { this._hass = h; this._render(); }
   connectedCallback() { this._render(); }
+  _reference() {
+    if(this._config.reference_style != null) return !!this._config.reference_style;
+    const marker=getComputedStyle(this).getPropertyValue("--myhs-loxone-reference").trim();
+    if(marker) return marker==="1";
+    const themes=this._hass?.themes, theme=themes?.themes?.[themes.theme];
+    return String(theme?.modes?.[themes.darkMode?"dark":"light"]?.["myhs-loxone-reference"] ?? theme?.["myhs-loxone-reference"] ?? "")==="1";
+  }
+  _data() {
+    const base = this.card.base(), data = {...base,...this._config,design_mode:this._config.reference_style===true?"reference":this._config.reference_style===false?"legacy":"theme"};
+    if (this._reference() && !("height" in this._config)) delete data.height;
+    return data;
+  }
   schema() {
+    const ref = this._reference();
     return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
-      { name: "reference_style", selector: { boolean: {} } },
-      { name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } },
+      { name: "design_mode", selector: {select:{mode:"dropdown",options:[{value:"theme",label:"Theme folgen"},{value:"reference",label:"Neues MYHS-Design"},{value:"legacy",label:"Klassisches Design"}]}} },
+      ...(ref ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
-        { name: "height", selector: { number: { min: 70, max: 160, step: 1, mode: "slider", unit_of_measurement: "px" } } }] },
+        { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: ref ? "box" : "slider", unit_of_measurement: "px" } } }] },
       { name: "haptic", selector: { boolean: {} } }] }];
   }
   async _render() {
@@ -710,13 +725,23 @@ class TilesEditor extends HTMLElement {
     const schema = this.schema(), sig = JSON.stringify(schema);
     if (sig !== this._sig) { this._sig = sig; this._form.schema = schema; }
     this._form.hass = this._hass;
-    this._form.data = { ...this.card.base(), ...this._config };
+    this._form.data = this._data();
   }
   /* Nur speichern, was vom Standard abweicht */
   changed(value) {
-    const base = this.card.base(), out = {};
+    const base = this.card.base(), out = {}, shown=this._data(), ref=this._reference();
+    value = {...value};
+    const mode=value.design_mode; delete value.design_mode;
+    if(mode==="reference") value.reference_style=true;
+    else if(mode==="legacy") value.reference_style=false;
+    else if(mode==="theme") delete value.reference_style;
+    const visible=new Set();
+    const collect=fields=>fields.forEach(f=>{if(f.name)visible.add(f.name);if(f.schema)collect(f.schema);}); collect(this.schema());
+    for(const [k,v] of Object.entries(this._config)) if(k!=="reference_style"&&!visible.has(k))value[k]=v;
     for (const [k, v] of Object.entries(value)) {
-      if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (k in base && v === base[k])) continue;
+      if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
+      if (k!=="reference_style" && JSON.stringify(v)===JSON.stringify(shown[k])) {if(k in this._config)out[k]=this._config[k];continue;}
+      if (!ref && k in base && v === base[k]) continue;
       out[k] = v;
     }
     if (JSON.stringify(out) === JSON.stringify(this._config)) return;
