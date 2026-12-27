@@ -28,14 +28,14 @@ Große Auswahlkacheln für Home Assistant: Lichtstimmungen, Klima-Modi, Musik in
 | Beschattung | `custom:myhs-cover-control-card` | Position anfahren, während der Fahrt stoppen | – |
 | Frei belegbar | `custom:myhs-custom-control-card` | schalten, Option wählen oder eigene Aktion | – |
 
-## MYHS Referenzdesign (ab 1.7.0)
+## MYHS Referenzdesign (ab 1.8.0)
 
 Alle sechs Steuerungstypen übernehmen automatisch das gemeinsame MYHS-Referenzdesign, wenn das gewählte Light-, System-, Dark- oder Wallpaper-Theme `myhs-loxone-reference: "1"` setzt. Dazu muss keine bestehende Steuerung ersetzt oder neu konfiguriert werden.
 
-- Einheitliche Auswahlkacheln: 14 px Eckenradius, 12 px Abstand, standardmäßig 104 px Höhe, 15 px Regular (schmal: 14 px).
+- Einheitliche Auswahlkacheln: im Pop-up 20 px Eckenradius, 12 px Abstand, responsive Höhe bis 136 px, 15 px Semibold (schmal: 14 px). Außerhalb von Pop-ups bleiben reguläre Steuerkacheln bei 104 px; Navigationen für Räume und Gewerke nutzen das größere Referenzraster.
 - Flache aktive Fläche mit der jeweiligen Kategoriefarbe statt des bisherigen Glanzverlaufs. Lichtstimmungen verwenden weiterhin Gelb aus der Theme-Palette.
-- MYHS-Pop-ups (Navigation Bar ab 1.52.0): passende Detailfläche für den hellen und dunklen Modus. Außerhalb von Pop-ups übernehmen Kacheln die Theme-Fläche, bei Wallpaper auch die Transparenz.
-- Eigene Höhen, Spalten, Bild-Hintergründe und konfigurierte Aktionen werden beibehalten; niedrige Kacheln erhalten ein kompaktes Layout.
+- MYHS-Pop-ups (Navigation Bar ab 1.53.0): passende Detailfläche für den hellen und dunklen Modus. Außerhalb von Pop-ups übernehmen Kacheln die Theme-Fläche, bei Wallpaper auch die Transparenz.
+- Eigene Höhen, Spalten, Bild-Hintergründe und konfigurierte Aktionen werden beibehalten; niedrige Kacheln erhalten ein kompaktes Layout. Bei reinen Navigationsrastern ersetzt der Referenzstil die frühere 104-px-Standardhöhe durch die responsive Übersichtshöhe. Mit `reference_layout: overview` wird das Übersichtsraster gewählt; `reference_layout: selection` schaltet die automatische Erkennung aus.
 
 Mit `reference_style: true` bzw. `false` lässt sich der Stil pro Karte erzwingen bzw. abschalten. Ohne Referenz-Theme bleibt das bisherige Design bestehen. Optionale lokale Referenzschriften werden wie bei MYHS Entity Card verwendet; andernfalls gilt die Theme-/Systemschrift. Es werden keine Schriften oder Wallpaper mitgeliefert.
 

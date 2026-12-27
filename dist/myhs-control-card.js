@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -23,6 +23,35 @@ const REF_FONTS = () => {
     ';font-display:swap;src:url("' + root + '/fonts/loxone-' + (w === 400 ? "regular" : "semibold") + '.woff") format("woff")}').join("\n");
   document.head.append(style);
 };
+const REF_BULBS = {"mdi:lightbulb-on":"auroraSolid-lightbulb-3.svg","mdi:lightbulb-on-outline":"aurora-lightbulb-3-off.svg"};
+const REF_ICON_CACHE = new Map();
+function refBulb(node, icon, enabled) {
+  if (!node?.style || !node.setAttribute) return;
+  const file = enabled && REF_BULBS[icon];
+  if (!file || typeof Image !== "function") {
+    node.removeAttribute("data-lx-control-icon");node.style.removeProperty("--lx-control-icon");node._lxControlIcon = null;return;
+  }
+  if (node._lxControlIcon === file) return;
+  node._lxControlIcon = file;
+  node.removeAttribute("data-lx-control-icon");
+  const root = (typeof window.MYHS_LOXONE_ASSET_ROOT === "string" ? window.MYHS_LOXONE_ASSET_ROOT : "/local/myhs/loxone").replace(/\/$/,"");
+  const url = root + "/icons/" + file;
+  const apply = () => {
+    if (node._lxControlIcon !== file) return;
+    node.style.setProperty("--lx-control-icon", 'url("' + url + '")');
+    node.setAttribute("data-lx-control-icon","");
+  };
+  if (REF_ICON_CACHE.get(url) === true) { apply(); return; }
+  if (REF_ICON_CACHE.get(url) === false) return;
+  let pending = REF_ICON_CACHE.get(url);
+  if (!pending) {
+    pending = { image:new Image(), callbacks:new Set() };REF_ICON_CACHE.set(url,pending);
+    pending.image.onload=()=>{REF_ICON_CACHE.set(url,true);for(const cb of pending.callbacks)cb();};
+    pending.image.onerror=()=>REF_ICON_CACHE.set(url,false);
+    pending.image.src=url;
+  }
+  pending.callbacks.add(apply);
+}
 const inRefPopup = (el) => {
   for (let n = el; n; n = n.assignedSlot || n.parentNode || n.host)
     if (n.localName === "myhs-popup-flaeche" || n.classList?.contains("bubble-pop-up")) return true;
@@ -100,6 +129,33 @@ ha-card{container-type:inline-size}
 .grid.lx-reference.lx-popup {
   --control-surface:var(--myhs-lx-popup-card-surface,var(--myhs-menu-card,var(--ha-card-background,var(--card-background-color,#fff))));
   --control-filter:none;--control-shadow:none;
+  --t-h:var(--myhs-popup-scene-height,clamp(112px,31.8vw,136px));
+  --t-i:32px;--t-b:36px;--t-f:15px;--t-g:8px;--t-p:12px 8px;
+}
+.grid.lx-reference.lx-popup.eng {
+  --t-h:var(--myhs-popup-scene-narrow-height,104px);
+  --t-i:28px;--t-b:32px;--t-f:14px;
+}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card {
+  border-radius:var(--myhs-popup-scene-radius,20px);
+}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {
+  background:color-mix(in srgb,var(--k-c) 17%,var(--myhs-popup-selected-neutral,rgba(255,255,255,.16)))!important;
+}
+.grid.lx-reference.lx-popup .in span {
+  font-weight:600;line-height:20px;max-height:40px;
+}
+/* Overview navigation tiles have the same silhouette; retain the user's photo/category backgrounds. */
+.grid.lx-reference.lx-overview:not(.lx-popup) {
+  --t-h:var(--myhs-overview-tile-height,clamp(112px,31.8vw,136px));
+  --t-f:16px;--t-i:32px;--t-b:38px;--t-g:10px;
+}
+.grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
+  border-radius:var(--myhs-overview-tile-radius,18px)!important;
+  box-shadow:var(--myhs-lx-shadow,none);border:0!important;
+}
+.grid.lx-reference.lx-overview:not(.lx-popup) .in span {
+  font-weight:600!important;line-height:21px!important;
 }
 /* Stronger selectors than the generic theme's ha-card.on rule; do not overwrite explicit photo/category overrides. */
 .grid.lx-reference:not(.lx-custom-surface) ha-card {
@@ -123,7 +179,22 @@ ha-card{container-type:inline-size}
 .grid.lx-reference .plus:active::before {background:var(--myhs-dashboard-button-pressed,rgba(0,0,0,.12));opacity:1}
 .grid.lx-reference .plus:focus-visible {box-shadow:inset 0 0 0 2px var(--k-c);border-radius:8px}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
+/* The selection icon and label remain centered even when the add/remove button is visible. */
+.grid.lx-reference.lx-popup .in span { font-weight:600; }
+.grid.lx-reference.lx-popup ha-icon[data-lx-control-icon] {
+  background:currentColor;-webkit-mask:var(--lx-control-icon) center/contain no-repeat;mask:var(--lx-control-icon) center/contain no-repeat;
+  width:var(--t-i);height:var(--t-i);
+}
+.grid.lx-reference.lx-popup ha-card:has(.plus:not([hidden])) .in { padding:var(--t-p); }
+.grid.lx-reference.lx-popup .plus { width:54px;height:54px; }
+.grid.lx-reference.lx-popup .plus::before { top:12px;right:12px;width:32px;height:32px;border-radius:6px;background:var(--myhs-popup-add-fill,rgba(255,255,255,.08)); }
+.grid.lx-reference.lx-popup .plus svg { top:21px;right:21px;width:14px;height:14px;stroke-width:1.6; }
+.grid.lx-reference.lx-popup.lx-compact { --t-d:row;--t-b:28px;--t-i:24px;--t-g:6px;--t-p:4px 8px; }
+.grid.lx-reference.lx-popup.lx-compact:not(.lx-custom-surface) ha-card { border-radius:12px; }
 @container (max-width:120px) {
+  .grid.lx-reference.lx-popup .plus { width:40px;height:40px; }
+  .grid.lx-reference.lx-popup .plus::before { top:7px;right:7px;width:26px;height:26px; }
+  .grid.lx-reference.lx-popup .plus svg { top:14px;right:14px;width:12px;height:12px; }
   .grid.lx-reference .in span {font-size:var(--myhs-control-narrow-font-size,14px);line-height:18px;max-height:36px}
   .grid.lx-reference .plus {width:34px;height:34px}
   .grid.lx-reference .plus::before {top:5px;right:5px;width:20px;height:20px;border-radius:6px}
@@ -161,13 +232,22 @@ class TilesBase extends HTMLElement {
     this._grid.classList.toggle("lx-custom-surface", /(?:background(?:-color|-image)?|--k-[a-z]*surface)\s*:/i.test(typeof config.uix?.style === "string" ? config.uix.style : "") ||
       /(?:background(?:-color|-image)?|--k-[a-z]*surface)\s*:/i.test(typeof config.card_mod?.style === "string" ? config.card_mod.style : ""));
     this._syncReference();
-    if (config.height) this._grid.style.setProperty("--k-h", `${config.height}px`); else this._grid.style.removeProperty("--k-h");   // ohne eigene Höhe gilt das Theme
     this._update();
   }
   _syncReference() {
     if (!this._grid || !this._c) return;
     const ref = !!(this._raw?.reference_style ?? (getComputedStyle(this).getPropertyValue("--myhs-loxone-reference").trim() === "1"));
     const popup = inRefPopup(this);
+    // Navigation-only grids are the room/category overview, not selection buttons.
+    const allNavigation = Array.isArray(this._raw.tiles) && this._raw.tiles.length > 0 &&
+      this._raw.tiles.every(t => t?.tap_action?.action === "navigate" && !String(t.tap_action.navigation_path || "").startsWith("#"));
+    const overview = ref && !popup && (this._raw.reference_layout === "overview" || (this._raw.reference_layout !== "selection" && allNavigation));
+    if (this._reference !== ref || this._referencePopup !== popup) this._last = null;
+    this._reference = ref; this._referencePopup = popup;
+    this._grid.classList.toggle("lx-overview", overview);
+    const legacyOverviewHeight = overview && Number(this._raw.height) === 104 && this._raw.reference_layout !== "selection";
+    if (this._raw.height && !legacyOverviewHeight) this._grid.style.setProperty("--k-h", `${this._raw.height}px`);
+    else this._grid.style.removeProperty("--k-h");
     this._grid.classList.toggle("lx-reference", ref);
     this._grid.classList.toggle("lx-popup", ref && popup);
     if (ref) REF_FONTS();
@@ -176,7 +256,7 @@ class TilesBase extends HTMLElement {
     this._syncReference();
     this._themeObserver?.disconnect();
     this._themeObserver = new MutationObserver(() => {
-      if (!this._themeFrame) this._themeFrame = requestAnimationFrame(() => { this._themeFrame = 0; if (this.isConnected) this._syncReference(); });
+      if (!this._themeFrame) this._themeFrame = requestAnimationFrame(() => { this._themeFrame = 0; if (this.isConnected) { this._syncReference(); this._update(); } });
     });
     for (let n = this; n; n = n.assignedSlot || n.parentNode || n.host) if (n.nodeType === 1)
       this._themeObserver.observe(n, { attributes: true, attributeFilter: ["style", "class"] });
@@ -220,6 +300,7 @@ class TilesBase extends HTMLElement {
       card.style.setProperty("--k-rgb", `var(--custom_rgb_${color},${COLORS[color][1]})`);
       card.style.setProperty("--k-c", `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
       if (icon.icon !== d.icon) icon.icon = d.icon;
+      refBulb(icon,d.icon,this._reference && this._referencePopup);
       if (text.textContent !== d.name) text.textContent = d.name;
       card.hidden = !!d.hidden;
       card.classList.toggle("on", !!d.on);
@@ -289,7 +370,7 @@ class TilesLicht extends TilesBase {
     const now = this._now(), active = new Set([...now.values()].map((m) => m.entity));
     return this._list.map((m) => {
       const st = this.st(m.entity), gone = !st || st.state === "unavailable", on = active.has(m.entity), mine = this._rooms(m);
-      return { name: m.name || this.nameOf(m.entity), icon: m.icon || st?.attributes.icon || (this._isAuto(m) ? "mdi:weather-sunset-up" : "mdi:palette-outline"), on, gone,
+      return { name: m.name || this.nameOf(m.entity), icon: m.icon || st?.attributes.icon || (this._isAuto(m) ? "mdi:weather-sunset-up" : this._reference && this._referencePopup ? (on ? "mdi:lightbulb-on" : "mdi:lightbulb-on-outline") : "mdi:palette-outline"), on, gone,
         hidden: this._isAuto(m) && !m.always && st?.state === "off", tap: () => this._start(m, false),
         /* Plus nur, wenn nach dem Dazumischen noch eine andere Stimmung übrig bleibt */
         plus: !on && [...now.keys()].some((r) => !mine.includes(r)) && (() => this._start(m, true)) };
@@ -580,7 +661,7 @@ class TilesFrei extends TilesBase {
 /* ======================================================================= */
 const COLOR_OPTIONS = Object.entries(COLORS).map(([value, [label]]) => ({ value, label }));
 const LABELS = { entity: "Entität", scenes: "Stimmungen", modes: "Modi", mode_entity: "Modus-Auswahl (input_select)", rooms: "Räume", sources: "Sender und Quellen", positions: "Positionen", tiles: "Kacheln",
-  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", haptic: "Haptisches Feedback" };
+  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", reference_layout: "Referenzlayout (leer = automatisch)", haptic: "Haptisches Feedback" };
 const HELP = {
   scenes: "Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, wenn in einem anderen Raum schon eine Stimmung läuft.",
   modes: "Leer lassen = alle Modi automatisch.", mode_entity: "Leer lassen = wird automatisch gesucht, sonst die Modi des Geräts.",
@@ -603,6 +684,7 @@ class TilesEditor extends HTMLElement {
     return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
       { name: "reference_style", selector: { boolean: {} } },
+      { name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } },
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
         { name: "height", selector: { number: { min: 70, max: 160, step: 1, mode: "slider", unit_of_measurement: "px" } } }] },
       { name: "haptic", selector: { boolean: {} } }] }];

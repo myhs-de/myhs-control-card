@@ -1,5 +1,12 @@
 # Änderungen – MYHS Control Card
 
+## 1.8.0
+
+- Detail-Auswahlkacheln nach den neuen Licht-Pop-up-Maßen: bis 136 px Höhe, 20 px Radius, 15 px Semibold, mittige Symbole und 32 px Plus-/Minus-Felder.
+- Größere responsive Raum- und Gewerke-Navigationsraster. Die bisherige Standardhöhe 104 px wird in diesen Rastern automatisch angepasst; Bildflächen und Aktionen bleiben erhalten.
+- Aktive Lichtstimmungen mit gelbem Akzent, optional lokal bereitgestelltes Glühlampensymbol, HA-Symbol als Fallback.
+- Gemeinsame Gestaltung für alle sechs Steuerungstypen, ohne Funktionsänderungen.
+
 ## 1.7.0
 
 - Einheitliches Referenzdesign für Licht, Klima, Audio, Quellen, Beschattung und freie Steuerung in den vier MYHS-Referenz-Themes.
