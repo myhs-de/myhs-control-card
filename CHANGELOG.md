@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.12.0
+
+- Shared MYHS color palette and theme-driven overview typography; selection actions and individual sizes retained.
+
 ## 1.11.0
 
 - Designabhängiger Editor mit optionaler automatischer Höhe, sichtbaren passenden Einstellungen und Erhaltung bestehender YAML-Felder.

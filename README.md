@@ -183,3 +183,7 @@ Möglich sind `myhs-tile-` + `height`, `direction`, `align`, `justify`, `gap`, `
 ### 1.10.0
 
 - Auswahlkacheln: 16 px Semibold im Popup, 18 px Regular für Raum-/Gewerke-Navigationskacheln; normalbreite Kacheln werden nicht von der schmalen Container-Regel verkleinert.
+
+### 1.12.0
+
+Shared MYHS color palette and theme-driven overview typography; selection actions and individual sizes retained.

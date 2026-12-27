@@ -7,13 +7,26 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.11.0";
+const VERSION = "1.12.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
-  yellow: ["Gelb", "255,227,66"], amber: ["Amber", "255,160,0"], orange: ["Orange", "255,112,32"], red: ["Rot", "244,67,54"],
-  pink: ["Pink", "233,30,99"], purple: ["Lila", "146,107,199"], blue: ["Blau", "33,150,243"], cyan: ["Türkis", "0,188,212"],
-  green: ["Grün", "76,175,80"], light_green: ["Hellgrün", "139,195,74"],
+  yellow: ["Gelb", "255,230,71"],
+  amber: ["Amber", "255,184,74"],
+  orange: ["Orange", "255,125,48"],
+  red: ["Rot", "255,0,84"],
+  pink: ["Pink", "255,92,221"],
+  purple: ["Lila", "164,112,255"],
+  blue: ["Blau", "15,164,255"],
+  cyan: ["Türkis", "0,224,255"],
+  green: ["Grün", "141,255,112"],
+  light_green: ["Hellgrün", "185,245,66"],
+  brown: ["Braun", "141,110,99"],
+  light_blue: ["Hellblau", "93,220,245"],
+  grey: ["Grau", "160,162,168"],
+  neutral: ["Neutral", "142,142,142"],
+  lime: ["Limette", "141,255,112"],
+  white: ["Vordergrund (hell/dunkel)", "255,255,255"],
 };
 const REF_FONTS = () => {
   if (!document.head || document.getElementById("myhs-loxone-reference-fonts")) return;
@@ -148,7 +161,7 @@ ha-card{container-type:inline-size}
 /* Overview navigation tiles have the same silhouette; retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-h:var(--myhs-overview-tile-height,clamp(112px,29.3vw,126px));
-  --t-f:18px!important;--t-i:32px!important;--t-b:34px!important;--t-g:16px!important;
+  --t-f:var(--myhs-overview-title-size,18px)!important;--t-i:var(--myhs-card-icon-size,32px)!important;--t-b:34px!important;--t-g:16px!important;
   --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
@@ -157,7 +170,7 @@ ha-card{container-type:inline-size}
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) .in span {
   font-family:"MYHS Loxone Reference","LOXONE Sans",var(--primary-font-family,sans-serif),sans-serif!important;
-  font-size:18px!important;font-weight:400!important;line-height:23px!important;
+  font-size:var(--myhs-overview-title-size,18px)!important;font-weight:var(--myhs-overview-title-weight,400)!important;line-height:23px!important;
 }
 /* Stronger selectors than the generic theme's ha-card.on rule; do not overwrite explicit photo/category overrides. */
 .grid.lx-reference:not(.lx-custom-surface) ha-card {
@@ -304,7 +317,7 @@ class TilesBase extends HTMLElement {
     defs.forEach((d, i) => {
       const { card, icon, text, plus } = this._tiles[i], color = COLORS[d.color] ? d.color : COLORS[this._c.color] ? this._c.color : this.constructor.color;
       card.style.setProperty("--k-rgb", `var(--custom_rgb_${color},${COLORS[color][1]})`);
-      card.style.setProperty("--k-c", `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
+      card.style.setProperty("--k-c", color === "white" ? "var(--custom_white,var(--primary-text-color,#fff))" : `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
       if (icon.icon !== d.icon) icon.icon = d.icon;
       refBulb(icon,d.icon,this._reference && this._referencePopup);
       if (text.textContent !== d.name) text.textContent = d.name;
