@@ -1,5 +1,10 @@
 # Änderungen – MYHS Control Card
 
+## 1.9.0
+
+- Übergreifende Referenzmaße für Raum- und Gewerke-Navigationsraster, reguläre 17 px Labels und größere Abstände.
+- Einheitliche Popup-Auswahlflächen; Plus-/Minus-Symbole bleiben mittig.
+
 ## 1.8.0
 
 - Detail-Auswahlkacheln nach den neuen Licht-Pop-up-Maßen: bis 136 px Höhe, 20 px Radius, 15 px Semibold, mittige Symbole und 32 px Plus-/Minus-Felder.

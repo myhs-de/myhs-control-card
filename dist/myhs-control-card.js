@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -147,15 +147,17 @@ ha-card{container-type:inline-size}
 }
 /* Overview navigation tiles have the same silhouette; retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
-  --t-h:var(--myhs-overview-tile-height,clamp(112px,31.8vw,136px));
-  --t-f:16px;--t-i:32px;--t-b:38px;--t-g:10px;
+  --t-h:var(--myhs-overview-tile-height,clamp(112px,29.3vw,126px));
+  --t-f:17px!important;--t-i:32px!important;--t-b:34px!important;--t-g:16px!important;
+  --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
-  border-radius:var(--myhs-overview-tile-radius,18px)!important;
+  border-radius:var(--myhs-overview-tile-radius,16px)!important;
   box-shadow:var(--myhs-lx-shadow,none);border:0!important;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) .in span {
-  font-weight:600!important;line-height:21px!important;
+  font-family:"MYHS Loxone Reference","LOXONE Sans",var(--primary-font-family,sans-serif),sans-serif!important;
+  font-size:17px!important;font-weight:400!important;line-height:22px!important;
 }
 /* Stronger selectors than the generic theme's ha-card.on rule; do not overwrite explicit photo/category overrides. */
 .grid.lx-reference:not(.lx-custom-surface) ha-card {
@@ -181,6 +183,9 @@ ha-card{container-type:inline-size}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
+.grid.lx-reference.lx-popup .in ha-icon,
+.grid.lx-reference.lx-overview .in ha-icon { align-self:center;justify-self:center;margin:0!important;transform:none!important; }
+.grid.lx-reference.lx-popup .plus svg { display:block;position:absolute;left:50%;top:50%;right:auto;transform:translate(-50%,-50%); }
 .grid.lx-reference.lx-popup ha-icon[data-lx-control-icon] {
   background:currentColor;-webkit-mask:var(--lx-control-icon) center/contain no-repeat;mask:var(--lx-control-icon) center/contain no-repeat;
   width:var(--t-i);height:var(--t-i);
@@ -188,7 +193,7 @@ ha-card{container-type:inline-size}
 .grid.lx-reference.lx-popup ha-card:has(.plus:not([hidden])) .in { padding:var(--t-p); }
 .grid.lx-reference.lx-popup .plus { width:54px;height:54px; }
 .grid.lx-reference.lx-popup .plus::before { top:12px;right:12px;width:32px;height:32px;border-radius:6px;background:var(--myhs-popup-add-fill,rgba(255,255,255,.08)); }
-.grid.lx-reference.lx-popup .plus svg { top:21px;right:21px;width:14px;height:14px;stroke-width:1.6; }
+.grid.lx-reference.lx-popup .plus svg { left:auto;top:21px;right:21px;width:14px;height:14px;stroke-width:1.6;transform:none; }
 .grid.lx-reference.lx-popup.lx-compact { --t-d:row;--t-b:28px;--t-i:24px;--t-g:6px;--t-p:4px 8px; }
 .grid.lx-reference.lx-popup.lx-compact:not(.lx-custom-surface) ha-card { border-radius:12px; }
 @container (max-width:120px) {

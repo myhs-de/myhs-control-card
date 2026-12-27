@@ -166,3 +166,9 @@ Möglich sind `myhs-tile-` + `height`, `direction`, `align`, `justify`, `gap`, `
 - [MYHS Navigation Bar](https://github.com/myhs-de/myhs-navigation-bar): Navigationsleiste und Kopfleiste
 
 Ältere Bezeichnungen wie `custom:control-tiles-licht` funktionieren weiter. Alle Änderungen stehen im [Änderungsprotokoll](CHANGELOG.md).
+
+
+### 1.9.0
+
+- Übergreifende Referenzmaße für Raum- und Gewerke-Navigationsraster, reguläre 17 px Labels und größere Abstände.
+- Einheitliche Popup-Auswahlflächen; Plus-/Minus-Symbole bleiben mittig.
