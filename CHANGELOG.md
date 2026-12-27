@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.10.0
+
+- Auswahlkacheln: 16 px Semibold im Popup, 18 px Regular für Raum-/Gewerke-Navigationskacheln; normalbreite Kacheln werden nicht von der schmalen Container-Regel verkleinert.
+
 ## 1.9.0
 
 - Übergreifende Referenzmaße für Raum- und Gewerke-Navigationsraster, reguläre 17 px Labels und größere Abstände.

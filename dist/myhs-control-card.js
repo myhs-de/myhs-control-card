@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -130,7 +130,7 @@ ha-card{container-type:inline-size}
   --control-surface:var(--myhs-lx-popup-card-surface,var(--myhs-menu-card,var(--ha-card-background,var(--card-background-color,#fff))));
   --control-filter:none;--control-shadow:none;
   --t-h:var(--myhs-popup-scene-height,clamp(112px,31.8vw,136px));
-  --t-i:32px;--t-b:36px;--t-f:15px;--t-g:8px;--t-p:12px 8px;
+  --t-i:32px;--t-b:36px;--t-f:16px;--t-g:8px;--t-p:12px 8px;
 }
 .grid.lx-reference.lx-popup.eng {
   --t-h:var(--myhs-popup-scene-narrow-height,104px);
@@ -148,7 +148,7 @@ ha-card{container-type:inline-size}
 /* Overview navigation tiles have the same silhouette; retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-h:var(--myhs-overview-tile-height,clamp(112px,29.3vw,126px));
-  --t-f:17px!important;--t-i:32px!important;--t-b:34px!important;--t-g:16px!important;
+  --t-f:18px!important;--t-i:32px!important;--t-b:34px!important;--t-g:16px!important;
   --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
@@ -157,7 +157,7 @@ ha-card{container-type:inline-size}
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) .in span {
   font-family:"MYHS Loxone Reference","LOXONE Sans",var(--primary-font-family,sans-serif),sans-serif!important;
-  font-size:17px!important;font-weight:400!important;line-height:22px!important;
+  font-size:18px!important;font-weight:400!important;line-height:23px!important;
 }
 /* Stronger selectors than the generic theme's ha-card.on rule; do not overwrite explicit photo/category overrides. */
 .grid.lx-reference:not(.lx-custom-surface) ha-card {
@@ -183,6 +183,7 @@ ha-card{container-type:inline-size}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
+.grid.lx-reference.lx-popup:not(.lx-compact) .in span {font-size:var(--myhs-popup-scene-font-size,16px)!important;line-height:21px!important;max-height:42px}
 .grid.lx-reference.lx-popup .in ha-icon,
 .grid.lx-reference.lx-overview .in ha-icon { align-self:center;justify-self:center;margin:0!important;transform:none!important; }
 .grid.lx-reference.lx-popup .plus svg { display:block;position:absolute;left:50%;top:50%;right:auto;transform:translate(-50%,-50%); }

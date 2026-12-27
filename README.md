@@ -172,3 +172,8 @@ Möglich sind `myhs-tile-` + `height`, `direction`, `align`, `justify`, `gap`, `
 
 - Übergreifende Referenzmaße für Raum- und Gewerke-Navigationsraster, reguläre 17 px Labels und größere Abstände.
 - Einheitliche Popup-Auswahlflächen; Plus-/Minus-Symbole bleiben mittig.
+
+
+### 1.10.0
+
+- Auswahlkacheln: 16 px Semibold im Popup, 18 px Regular für Raum-/Gewerke-Navigationskacheln; normalbreite Kacheln werden nicht von der schmalen Container-Regel verkleinert.
