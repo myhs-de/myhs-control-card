@@ -80,3 +80,9 @@ for (const key of ["white","light_blue","grey","neutral","brown","lime"]) assert
 assert(source.includes("--myhs-overview-title-size,18px"));
 assert(source.includes("--custom_white,var(--primary-text-color,#fff)"));
 console.log("PASS: expanded shared palette, adaptive foreground and theme-controlled overview type.");
+ed._config={type:"custom:myhs-custom-control-card",tiles:[{entity:"switch.a",active_when:[]}],reference_style:true};
+assert(ed.schema().at(-1).schema.some(f=>f.name==="reference_layout"));
+const customFields=ed.schema()[0].selector.object.fields;assert(customFields.active_when);
+ed.changed({...ed._data(),columns:3});assert.equal(ed._config.tiles[0].active_when.length,0);
+ed.card=defs.get("myhs-light-control-card");assert(!ed.schema().at(-1).schema.some(f=>f.name==="reference_layout"));
+console.log("PASS: visible activation conditions, relevant layout controls and existing empty lists.");
