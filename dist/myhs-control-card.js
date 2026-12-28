@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.14.0";
+const VERSION = "1.15.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -160,7 +160,7 @@ ha-card{container-type:inline-size}
    Explicit per-card --k-h overrides (including horizontal compact tiles) still take precedence. */
 .grid.lx-reference.lx-popup,
 .grid.lx-reference.lx-overview:not(.lx-popup) {
-  --t-h:var(--myhs-overview-tile-height,clamp(112px,29.3vw,126px));
+  --t-h:var(--myhs-overview-tile-height,clamp(110px,calc(29.3vw - 2px),124px));
 }
 /* Overview navigation tiles retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
