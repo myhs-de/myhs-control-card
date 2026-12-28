@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.14.0
+
+- Vertikale Popup-Steuerkacheln und Szenen übernehmen die automatische Höhe der Kategorie-/Raumübersicht, auch bei drei oder mehr Spalten. Explizite individuelle Höhen, kompakte horizontale Kacheln, Schrift, Icons und Popup-Farben bleiben unverändert.
+
 ## 1.13.0
 
 - Visuelle Editoren: Aktivierungsbedingungen pro eigener Steuerkachel, Layout-Auswahl nur bei eigenen Steuerkacheln, versteckte Einstellungen und explizite leere Listen bleiben erhalten.
