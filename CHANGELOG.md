@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.15.0
+
+- Die automatische gemeinsame Höhe der oberen Raum-/Kategorie-Kacheln und vertikalen Popup-Szenen ist über alle Bildschirmbreiten um 2 px reduziert (110–124 px). Individuelle Höhen und alle anderen Karten bleiben unverändert.
+
 ## 1.14.0
 
 - Vertikale Popup-Steuerkacheln und Szenen übernehmen die automatische Höhe der Kategorie-/Raumübersicht, auch bei drei oder mehr Spalten. Explizite individuelle Höhen, kompakte horizontale Kacheln, Schrift, Icons und Popup-Farben bleiben unverändert.
