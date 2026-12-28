@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.12.0";
+const VERSION = "1.13.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -638,6 +638,9 @@ class TilesFrei extends TilesBase {
     return [rows("tiles", "name", "entity", { entity: { label: "Entität", required: true, selector: { entity: {} } }, ...NAME,
       option: { label: "Option (nur bei Auswahlfeldern)", selector: { text: {} } },
       state: { label: "Leuchtet bei diesem Zustand (leer = automatisch)", selector: { text: {} } },
+      active_when: {label:"Aktiv-Bedingungen (alle müssen zutreffen)",selector:{object:{multiple:true,label_field:"entity",description_field:"attribute",fields:{
+        entity:{label:"Entität (leer = Kachel)",selector:{entity:{}}},attribute:{label:"Attribut (optional)",selector:{text:{}}},state:{label:"Zustand",selector:{select:{multiple:true,custom_value:true,options:[]}}},not:{label:"Nicht diese Zustände",selector:{select:{multiple:true,custom_value:true,options:[]}}},above:{label:"Ab",selector:{number:{mode:"box",step:"any"}}},below:{label:"Bis",selector:{number:{mode:"box",step:"any"}}},missing:{label:"Fehlender Wert zählt als aktiv",selector:{boolean:{}}}
+      }}}},
       color: { label: "Farbe", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
       tap_action: { label: "Beim Antippen (leer = automatisch)", selector: { ui_action: {} } },
       hold_action: { label: "Beim Gedrückthalten", selector: { ui_action: {} } } })];
@@ -718,7 +721,7 @@ class TilesEditor extends HTMLElement {
     return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
       { name: "design_mode", selector: {select:{mode:"dropdown",options:[{value:"theme",label:"Theme folgen"},{value:"reference",label:"Neues MYHS-Design"},{value:"legacy",label:"Klassisches Design"}]}} },
-      ...(ref ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
+      ...(ref && (this.card === TilesFrei || this.card.prototype instanceof TilesFrei) ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
         { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: ref ? "box" : "slider", unit_of_measurement: "px" } } }] },
       { name: "haptic", selector: { boolean: {} } }] }];
@@ -752,7 +755,8 @@ class TilesEditor extends HTMLElement {
     const collect=fields=>fields.forEach(f=>{if(f.name)visible.add(f.name);if(f.schema)collect(f.schema);}); collect(this.schema());
     for(const [k,v] of Object.entries(this._config)) if(k!=="reference_style"&&!visible.has(k))value[k]=v;
     for (const [k, v] of Object.entries(value)) {
-      if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
+      if (!visible.has(k) && k in this._config && k!=="reference_style") {out[k]=this._config[k];continue;}
+      if (v === undefined || v === null || v === "") continue;
       if (k!=="reference_style" && JSON.stringify(v)===JSON.stringify(shown[k])) {if(k in this._config)out[k]=this._config[k];continue;}
       if (!ref && k in base && v === base[k]) continue;
       out[k] = v;
