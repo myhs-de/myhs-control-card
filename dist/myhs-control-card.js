@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.16.0";
+const VERSION = "1.17.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -165,8 +165,8 @@ ha-card{container-type:inline-size}
 /* Narrow selection tiles scale to their smaller width. Two-column scenes and
    explicit heights remain unchanged. */
 .grid.lx-reference.lx-popup.eng:not(.lx-compact) {
-  --t-h:var(--myhs-popup-narrow-control-height,clamp(78px,calc(20.5vw - 1px),92px));
-  --t-i:26px;--t-b:28px;--t-f:14px;--t-g:5px;--t-p:8px 5px;
+  --t-h:var(--myhs-popup-narrow-control-height,clamp(75px,calc(19.5vw - 1px),88px));
+  --t-i:30px;--t-b:30px;--t-f:15px;--t-g:3px;--t-p:3px 5px;
 }
 /* Overview navigation tiles retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
@@ -206,7 +206,7 @@ ha-card{container-type:inline-size}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
 .grid.lx-reference.lx-popup:not(.lx-compact) .in span {font-size:var(--myhs-popup-scene-font-size,16px)!important;line-height:21px!important;max-height:42px}
-.grid.lx-reference.lx-popup.eng:not(.lx-compact) .in span {font-size:var(--myhs-popup-narrow-control-font-size,14px)!important;line-height:18px!important;max-height:36px}
+.grid.lx-reference.lx-popup.eng:not(.lx-compact) .in span {font-size:var(--myhs-popup-narrow-control-font-size,15px)!important;line-height:18px!important;max-height:36px}
 .grid.lx-reference.lx-popup .in ha-icon,
 .grid.lx-reference.lx-overview .in ha-icon { align-self:center;justify-self:center;margin:0!important;transform:none!important; }
 .grid.lx-reference.lx-popup .plus svg { display:block;position:absolute;left:50%;top:50%;right:auto;transform:translate(-50%,-50%); }

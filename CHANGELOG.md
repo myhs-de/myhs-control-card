@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.17.0
+
+- Dreispaltige und schmalere vertikale Popup-Steuerkacheln: 75–88 px statt 78–92 px Höhe, 30 px Symbole, 15 px Beschriftung und kompakterer Zwischenraum. Zweispaltige Szenen und individuelle Höhen bleiben unverändert.
+
 ## 1.16.0
 
 - Dreispaltige und schmalere Popup-Steuerkacheln erhalten automatisch 78–92 px Höhe, kompaktere Abstände und zweizeilige Beschriftungen. Zweispaltige Szenenkacheln und individuell konfigurierte Höhen bleiben unverändert.

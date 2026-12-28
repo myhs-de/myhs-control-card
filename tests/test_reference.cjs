@@ -103,5 +103,9 @@ ed.changed({...ed._data(),columns:3});assert.equal(ed._config.tiles[0].active_wh
 ed.card=defs.get("myhs-light-control-card");assert(!ed.schema().at(-1).schema.some(f=>f.name==="reference_layout"));
 console.log("PASS: visible activation conditions, relevant layout controls and existing empty lists.");
 
-assert.match(source,/\.grid\.lx-reference\.lx-popup\.eng:not\(\.lx-compact\)\s*\{\s*--t-h:var\(--myhs-popup-narrow-control-height,clamp\(78px,calc\(20\.5vw - 1px\),92px\)\);/);
+assert.match(source,/\.grid\.lx-reference\.lx-popup\.eng:not\(\.lx-compact\)\s*\{\s*--t-h:var\(--myhs-popup-narrow-control-height,clamp\(75px,calc\(19\.5vw - 1px\),88px\)\);/);
 console.log("PASS: three-plus-column popup compact height is separate from overview and explicit height.");
+
+assert.match(source,/--t-i:30px;--t-b:30px;--t-f:15px;--t-g:3px;--t-p:3px 5px/);
+assert.match(source,/--myhs-popup-narrow-control-font-size,15px\)!important;line-height:18px!important;max-height:36px/);
+console.log("PASS: larger icon and label with compact two-line spacing.");
