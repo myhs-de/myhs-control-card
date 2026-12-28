@@ -1,5 +1,9 @@
 # Änderungen – MYHS Control Card
 
+## 1.13.0
+
+- Visuelle Editoren: Aktivierungsbedingungen pro eigener Steuerkachel, Layout-Auswahl nur bei eigenen Steuerkacheln, versteckte Einstellungen und explizite leere Listen bleiben erhalten.
+
 ## 1.12.0
 
 - Shared MYHS color palette and theme-driven overview typography; selection actions and individual sizes retained.
