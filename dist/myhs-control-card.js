@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.13.0";
+const VERSION = "1.14.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -142,11 +142,9 @@ ha-card{container-type:inline-size}
 .grid.lx-reference.lx-popup {
   --control-surface:var(--myhs-lx-popup-card-surface,var(--myhs-menu-card,var(--ha-card-background,var(--card-background-color,#fff))));
   --control-filter:none;--control-shadow:none;
-  --t-h:var(--myhs-popup-scene-height,clamp(112px,31.8vw,136px));
   --t-i:32px;--t-b:36px;--t-f:16px;--t-g:8px;--t-p:12px 8px;
 }
 .grid.lx-reference.lx-popup.eng {
-  --t-h:var(--myhs-popup-scene-narrow-height,104px);
   --t-i:28px;--t-b:32px;--t-f:14px;
 }
 .grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card {
@@ -158,9 +156,14 @@ ha-card{container-type:inline-size}
 .grid.lx-reference.lx-popup .in span {
   font-weight:600;line-height:20px;max-height:40px;
 }
-/* Overview navigation tiles have the same silhouette; retain the user's photo/category backgrounds. */
+/* Vertical popup controls and category/room tiles share one responsive height.
+   Explicit per-card --k-h overrides (including horizontal compact tiles) still take precedence. */
+.grid.lx-reference.lx-popup,
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-h:var(--myhs-overview-tile-height,clamp(112px,29.3vw,126px));
+}
+/* Overview navigation tiles retain the user's photo/category backgrounds. */
+.grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-f:var(--myhs-overview-title-size,18px)!important;--t-i:var(--myhs-card-icon-size,32px)!important;--t-b:34px!important;--t-g:16px!important;
   --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
 }
