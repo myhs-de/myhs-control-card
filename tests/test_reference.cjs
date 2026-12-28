@@ -102,3 +102,6 @@ const customFields=ed.schema()[0].selector.object.fields;assert(customFields.act
 ed.changed({...ed._data(),columns:3});assert.equal(ed._config.tiles[0].active_when.length,0);
 ed.card=defs.get("myhs-light-control-card");assert(!ed.schema().at(-1).schema.some(f=>f.name==="reference_layout"));
 console.log("PASS: visible activation conditions, relevant layout controls and existing empty lists.");
+
+assert.match(source,/\.grid\.lx-reference\.lx-popup\.eng:not\(\.lx-compact\)\s*\{\s*--t-h:var\(--myhs-popup-narrow-control-height,clamp\(78px,calc\(20\.5vw - 1px\),92px\)\);/);
+console.log("PASS: three-plus-column popup compact height is separate from overview and explicit height.");

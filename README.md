@@ -187,3 +187,7 @@ Möglich sind `myhs-tile-` + `height`, `direction`, `align`, `justify`, `gap`, `
 ### 1.12.0
 
 Shared MYHS color palette and theme-driven overview typography; selection actions and individual sizes retained.
+
+### Kompakte Popup-Steuerkacheln (1.16.0)
+
+Bei drei oder mehr Spalten beträgt die automatische Höhe 78–92 px statt der zweispaltigen Szenenhöhe von 110–124 px. Individuelle Höhe hat weiterhin Vorrang; Theme-Variable: `myhs-popup-narrow-control-height`.
