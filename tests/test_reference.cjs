@@ -59,7 +59,7 @@ assert.equal(overview._grid.style.getPropertyValue("--k-h"),"");
 theme="0";overview.hass=overview._hass;
 assert(!overview._grid.classList.contains("lx-overview"));assert.equal(overview._grid.style.getPropertyValue("--k-h"),"104px");
 theme="1";overview.hass=overview._hass;
-assert.match(source,/\.grid\.lx-reference\.lx-popup,\s*\.grid\.lx-reference\.lx-overview:not\(\.lx-popup\)\s*\{\s*--t-h:var\(--myhs-overview-tile-height,clamp\(112px,29\.3vw,126px\)\);/);
+assert.match(source,/\.grid\.lx-reference\.lx-popup,\s*\.grid\.lx-reference\.lx-overview:not\(\.lx-popup\)\s*\{\s*--t-h:var\(--myhs-overview-tile-height,clamp\(110px,calc\(29\.3vw - 2px\),124px\)\);/);
 assert(!source.includes("--myhs-popup-scene-height"));
 assert(!source.includes("--myhs-popup-scene-narrow-height"));
 assert(source.includes("border-radius:var(--myhs-popup-scene-radius,20px)"));
