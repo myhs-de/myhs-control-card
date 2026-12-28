@@ -59,7 +59,23 @@ assert.equal(overview._grid.style.getPropertyValue("--k-h"),"");
 theme="0";overview.hass=overview._hass;
 assert(!overview._grid.classList.contains("lx-overview"));assert.equal(overview._grid.style.getPropertyValue("--k-h"),"104px");
 theme="1";overview.hass=overview._hass;
-assert(source.includes("clamp(112px,31.8vw,136px)"));assert(source.includes("border-radius:var(--myhs-popup-scene-radius,20px)"));
+assert.match(source,/\.grid\.lx-reference\.lx-popup,\s*\.grid\.lx-reference\.lx-overview:not\(\.lx-popup\)\s*\{\s*--t-h:var\(--myhs-overview-tile-height,clamp\(112px,29\.3vw,126px\)\);/);
+assert(!source.includes("--myhs-popup-scene-height"));
+assert(!source.includes("--myhs-popup-scene-narrow-height"));
+assert(source.includes("border-radius:var(--myhs-popup-scene-radius,20px)"));
+for (const columns of [2,3,4]) {
+  const scene=new (defs.get("myhs-custom-control-card"))();
+  scene.parentNode=element("myhs-popup-flaeche");
+  scene._make=stubs.at(-1)._make;
+  scene.setConfig({tiles:oCfg.tiles,columns,reference_style:true});
+  assert(scene._grid.classList.contains("lx-popup"));
+  assert.equal(scene._grid.classList.contains("eng"),columns>2);
+  assert.equal(scene._grid.style.getPropertyValue("--k-h"),"");
+  scene.setConfig({tiles:oCfg.tiles,columns,height:60,reference_style:true});
+  assert(scene._grid.classList.contains("lx-compact"));
+  assert.equal(scene._grid.style.getPropertyValue("--k-h"),"60px");
+}
+console.log("PASS: shared category and vertical popup height; compact explicit sizing preserved.");
 assert(source.includes(".grid.lx-reference.lx-popup .in span { font-weight:600; }"));
 console.log("PASS: overview grid responsive height, legacy 104px restoration, and reference popup geometry.");
 
