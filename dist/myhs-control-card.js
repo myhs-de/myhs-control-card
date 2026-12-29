@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.3";
+const VERSION = "1.18.4";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -172,9 +172,9 @@ ha-card{container-type:inline-size}
 }
 /* Vertical popup controls and category/room tiles share one responsive height.
    Explicit per-card --k-h overrides (including horizontal compact tiles) still take precedence. */
-.grid.lx-reference.lx-popup {--t-h:var(--myhs-popup-scene-height,140px);--t-g:10px;}
+.grid.lx-reference.lx-popup {--t-h:var(--myhs-popup-scene-height,128px);--t-g:10px;}
 .grid.lx-reference.lx-overview:not(.lx-popup) {
-  --t-h:var(--myhs-overview-tile-height,clamp(110px,calc(29.3vw - 2px),124px));
+  --t-h:var(--myhs-overview-tile-height,128px);
 }
 /* Narrow selection tiles scale to their smaller width. Two-column scenes and
    explicit heights remain unchanged. */
@@ -227,6 +227,10 @@ ha-card{container-type:inline-size}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
 /* Only light-detail popups may provide the contrasting selected scene palette. */
+/* Thermal mode groups inherit their own compact geometry from the popup wrapper. */
+.grid.lx-reference.lx-popup:not(.lx-compact){grid-template-columns:repeat(var(--myhs-popup-mode-columns,var(--k-cols,2)),minmax(0,1fr));--t-h:var(--myhs-popup-mode-height,var(--myhs-popup-scene-height,128px));--t-i:var(--myhs-popup-mode-icon-size,32px);--t-b:var(--myhs-popup-mode-icon-size,36px);--t-p:var(--myhs-popup-mode-padding,12px 8px);--t-g:var(--myhs-popup-mode-gap,10px);}
+.grid.lx-reference.lx-popup.eng:not(.lx-compact){--t-h:var(--myhs-popup-mode-height,var(--myhs-popup-narrow-control-height,84px));--t-i:var(--myhs-popup-mode-icon-size,30px);--t-b:30px;}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {--k-i:var(--myhs-popup-selected-icon,var(--k-c));}
 .grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {background:var(--myhs-popup-selected-surface,color-mix(in srgb,var(--k-c) 22%,var(--control-surface)))!important;}
 .grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on .in span {color:var(--myhs-popup-selected-ink,var(--myhs-lx-on-surface,var(--primary-text-color)));}
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
