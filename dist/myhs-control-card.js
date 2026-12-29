@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.1";
+const VERSION = "1.18.2";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -178,6 +178,14 @@ ha-card{container-type:inline-size}
 }
 /* Narrow selection tiles scale to their smaller width. Two-column scenes and
    explicit heights remain unchanged. */
+/* The desktop reference MoodTile uses 140px height, 10px content gap and a 20px radius.
+   Mobile dimensions and explicit configured heights remain unchanged. */
+@media (min-width:768px){
+  :host(myhs-light-control-card) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact),
+  :host(control-tiles-licht) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact){--t-h:var(--myhs-desktop-mood-height,140px);--t-g:10px;--t-p:12px}
+  :host(myhs-light-control-card) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact) .in span,
+  :host(control-tiles-licht) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact) .in span{line-height:17px!important;max-height:34px}
+}
 .grid.lx-reference.lx-popup.eng:not(.lx-compact) {
   --t-h:var(--myhs-popup-narrow-control-height,clamp(75px,calc(19.5vw - 1px),88px));
   --t-i:30px;--t-b:30px;--t-f:15px;--t-g:3px;--t-p:3px 5px;
@@ -185,7 +193,7 @@ ha-card{container-type:inline-size}
 /* Overview navigation tiles retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-f:var(--myhs-overview-title-size,18px)!important;--t-i:var(--myhs-card-icon-size,32px)!important;--t-b:34px!important;--t-g:16px!important;
-  --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
+  --t-p:12px 8px!important;gap:var(--myhs-lx-grid-gap,12px)!important;width:100%;min-width:0;box-sizing:border-box;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
   border-radius:var(--myhs-overview-tile-radius,16px)!important;
