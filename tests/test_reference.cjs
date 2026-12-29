@@ -59,8 +59,8 @@ assert.equal(overview._grid.style.getPropertyValue("--k-h"),"");
 theme="0";overview.hass=overview._hass;
 assert(!overview._grid.classList.contains("lx-overview"));assert.equal(overview._grid.style.getPropertyValue("--k-h"),"104px");
 theme="1";overview.hass=overview._hass;
-assert.match(source,/\.grid\.lx-reference\.lx-popup,\s*\.grid\.lx-reference\.lx-overview:not\(\.lx-popup\)\s*\{\s*--t-h:var\(--myhs-overview-tile-height,clamp\(110px,calc\(29\.3vw - 2px\),124px\)\);/);
-assert(!source.includes("--myhs-popup-scene-height"));
+assert(source.includes("--t-h:var(--myhs-popup-scene-height,140px)"));
+assert(source.includes("--myhs-popup-scene-height"));
 assert(!source.includes("--myhs-popup-scene-narrow-height"));
 assert(source.includes("border-radius:var(--myhs-popup-scene-radius,20px)"));
 for (const columns of [2,3,4]) {
@@ -75,7 +75,7 @@ for (const columns of [2,3,4]) {
   assert(scene._grid.classList.contains("lx-compact"));
   assert.equal(scene._grid.style.getPropertyValue("--k-h"),"60px");
 }
-console.log("PASS: shared category and vertical popup height; compact explicit sizing preserved.");
+console.log("PASS: separate category and vertical popup height; compact explicit sizing preserved.");
 assert(source.includes(".grid.lx-reference.lx-popup .in span { font-weight:600; }"));
 console.log("PASS: overview grid responsive height, legacy 104px restoration, and reference popup geometry.");
 
