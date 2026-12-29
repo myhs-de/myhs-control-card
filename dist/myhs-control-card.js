@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.17.0";
+const VERSION = "1.18.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -36,11 +36,25 @@ const REF_FONTS = () => {
     ';font-display:swap;src:url("' + root + '/fonts/loxone-' + (w === 400 ? "regular" : "semibold") + '.woff") format("woff")}').join("\n");
   document.head.append(style);
 };
+const MYHS_CONTROL_LOCAL=Object.freeze({"mdi:plus":"local:add-1","mdi:plus-circle-outline":"local:add-1","mdi:minus":"local:substract-1","mdi:power":"local:onnoff","mdi:power-off":"local:off","mdi:power-on":"local:on","mdi:play":"local:control-play","mdi:play-circle-outline":"local:play-button-2","mdi:pause":"local:control-pause","mdi:stop":"local:control-stop","mdi:stop-circle-outline":"local:control-stop","mdi:skip-previous":"local:control-previous","mdi:skip-next":"local:control-next","mdi:volume-minus":"local:volume-down","mdi:volume-plus":"local:volume-up","mdi:volume-high":"local:volume-max","mdi:volume-low":"local:volume-min","mdi:chevron-right":"local:arrow-right-2","mdi:arrow-right":"local:arrow-right-2","mdi:chevron-left":"local:arrow-left-2","mdi:arrow-left":"local:arrow-left-2","mdi:arrow-down":"local:arrow-down-2","mdi:chevron-down":"local:arrow-down-2","mdi:arrow-up":"local:arrow-up-2","mdi:chevron-up":"local:arrow-up-2","mdi:lightbulb":"local:lightbulb-3","mdi:lightbulb-outline":"local:lightbulb-3","mdi:lightbulb-on":"local:lightbulb-3","mdi:lightbulb-on-outline":"local:lightbulb-3","mdi:brightness-6":"local:brightness","mdi:brightness-5":"local:brightness-decrease","mdi:weather-sunny":"local:sun","mdi:white-balance-sunny":"local:sun","mdi:fan":"local:fan-1","mdi:snowflake":"local:snowflake","mdi:weather-snowy":"local:snowflake","mdi:thermometer":"local:thermometer","mdi:thermostat":"local:temperature-increase-decrease","mdi:thermometer-plus":"local:temperature-increase","mdi:air-conditioner":"local:air-conditioner","mdi:fire":"local:flame-2","mdi:water-percent":"local:humidity","mdi:water":"local:water-drop","mdi:water-outline":"local:water-drop","mdi:music":"local:music-note","mdi:music-note":"local:music-note","mdi:television":"local:tv-screen-1","mdi:speaker":"local:speakers","mdi:speaker-multiple":"local:speakers","mdi:playlist-play":"local:playlist-3","mdi:playlist-music":"local:playlist-4","mdi:equalizer":"local:audio-equalizer","mdi:remote-tv":"local:remote-television","mdi:video":"local:video-camera","mdi:video-outline":"local:video-camera","mdi:cctv":"local:video-camera","mdi:lock":"local:lock-close-1","mdi:lock-outline":"local:lock-close-1","mdi:lock-open":"local:lock-open-1","mdi:lock-open-variant":"local:lock-open-1","mdi:shield":"local:shield","mdi:shield-outline":"local:shield","mdi:shield-check":"local:shield-ok","mdi:shield-check-outline":"local:shield-ok","mdi:shield-off":"local:shield-cancel","mdi:shield-lock":"local:door-lock","mdi:check-circle":"local:check-circle-2","mdi:check-circle-outline":"local:check-circle-2","mdi:alert-outline":"local:report-problem-triangle","mdi:home":"local:home-3","mdi:home-outline":"local:home-3","mdi:window-shutter":"local:blinds-half-closed","mdi:window-shutter-settings":"local:blinds-half-closed","mdi:window-shutter-open":"local:blinds-opened","mdi:weather-night":"local:night-mode","mdi:weather-sunset-up":"local:sunrise","mdi:weather-sunset":"local:sunrise-sunset","mdi:clock":"local:clock-3","mdi:clock-outline":"local:clock-3","mdi:timer":"local:timer","mdi:timer-outline":"local:timer","mdi:alarm":"local:alarm-clock","mdi:refresh":"local:refresh","mdi:autorenew":"local:automatic","mdi:gesture-tap-button":"local:trigger","mdi:sofa":"local:sofa-1","mdi:sofa-outline":"local:sofa-1","mdi:silverware-fork-knife":"local:knife-fork","mdi:chef-hat":"local:chef-hat","mdi:bed":"local:bed-single","mdi:bed-outline":"local:bed-single","mdi:account":"local:person-2","mdi:account-outline":"local:person-2","mdi:motion-sensor":"local:presence","mdi:lightning-bolt":"local:flash-1","mdi:flash":"local:flash-1","mdi:battery":"local:battery-charge","mdi:battery-70":"local:battery-charge","mdi:battery-low":"local:battery-low","mdi:car-electric":"local:electric-car","mdi:car":"local:car","mdi:washing-machine":"local:washing-machine","mdi:robot-vacuum":"local:vacuum-cleaner","mdi:server":"local:server","mdi:trash-can-outline":"local:bin-1","mdi:router-wireless":"local:wifi-modem-2","mdi:sprout-outline":"local:plant","mdi:leaf":"local:plant","mdi:flower-outline":"local:flower","mdi:water-pump":"local:circulation-pump","mdi:power-socket-de":"local:plug-1","mdi:cog":"local:cog","mdi:cog-outline":"local:cog","mdi:star":"local:star","mdi:star-outline":"local:star","mdi:chart-line":"local:graph-line-3","mdi:magnify":"local:search","mdi:search-web":"local:search","mdi:close":"local:delete-1","mdi:weather-cloudy":"local:day-cloud","mdi:weather-partly-cloudy":"local:day-cloud","mdi:weather-rainy":"local:umbrella-open","mdi:weather-pouring":"local:umbrella-open","mdi:weather-lightning":"local:thunderstorm","mdi:weather-lightning-rainy":"local:thunderstorm","mdi:truck-delivery":"local:truck-2","mdi:mailbox-outline":"local:mailbox-1","mdi:menu":"local:navigation-drawer"});
+const controlLocal=()=>!!(window.customIcons?.local||window.customIconsets?.local);
+const controlExtra=new WeakMap();
+function controlDefaultIcon(icon,onReady){
+  const provider=window.customIcons?.local||window.customIconsets?.local;
+  if(icon==="mdi:radio"&&provider&&typeof provider.getIcon==="function"){
+    let entry=controlExtra.get(provider);
+    if(!entry){entry={ready:false,promise:null};controlExtra.set(provider,entry);entry.promise=Promise.resolve().then(()=>provider.getIcon("myhs-radio")).then(data=>entry.ready=Boolean(data?.path)).catch(()=>false);}
+    if(entry.ready)return "local:myhs-radio";
+    if(onReady)entry.promise.then(ok=>{if(ok)onReady("local:myhs-radio");});
+  }
+  return controlLocal()?(MYHS_CONTROL_LOCAL[icon]||icon):icon;
+}
+const controlDomainIcon=Object.freeze({light:"mdi:lightbulb-outline",switch:"mdi:power",input_boolean:"mdi:power",scene:"mdi:lightbulb-outline",script:"mdi:gesture-tap-button",button:"mdi:gesture-tap-button",input_button:"mdi:gesture-tap-button",fan:"mdi:fan",climate:"mdi:air-conditioner",cover:"mdi:window-shutter",media_player:"mdi:music-note",camera:"mdi:cctv",lock:"mdi:lock",vacuum:"mdi:robot-vacuum"});
 const REF_BULBS = {"mdi:lightbulb-on":"auroraSolid-lightbulb-3.svg","mdi:lightbulb-on-outline":"aurora-lightbulb-3-off.svg"};
 const REF_ICON_CACHE = new Map();
 function refBulb(node, icon, enabled) {
   if (!node?.style || !node.setAttribute) return;
-  const file = enabled && REF_BULBS[icon];
+  const file = enabled && !controlLocal() && REF_BULBS[icon];
   if (!file || typeof Image !== "function") {
     node.removeAttribute("data-lx-control-icon");node.style.removeProperty("--lx-control-icon");node._lxControlIcon = null;return;
   }
@@ -329,6 +343,7 @@ class TilesBase extends HTMLElement {
       card.style.setProperty("--k-rgb", `var(--custom_rgb_${color},${COLORS[color][1]})`);
       card.style.setProperty("--k-c", color === "white" ? "var(--custom_white,var(--primary-text-color,#fff))" : `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
       if (icon.icon !== d.icon) icon.icon = d.icon;
+      if(d.defaultRadio)controlDefaultIcon("mdi:radio",extra=>{if(icon.icon===d.icon)icon.icon=extra;});
       refBulb(icon,d.icon,this._reference && this._referencePopup);
       if (text.textContent !== d.name) text.textContent = d.name;
       card.hidden = !!d.hidden;
@@ -399,7 +414,7 @@ class TilesLicht extends TilesBase {
     const now = this._now(), active = new Set([...now.values()].map((m) => m.entity));
     return this._list.map((m) => {
       const st = this.st(m.entity), gone = !st || st.state === "unavailable", on = active.has(m.entity), mine = this._rooms(m);
-      return { name: m.name || this.nameOf(m.entity), icon: m.icon || st?.attributes.icon || (this._isAuto(m) ? "mdi:weather-sunset-up" : this._reference && this._referencePopup ? (on ? "mdi:lightbulb-on" : "mdi:lightbulb-on-outline") : "mdi:palette-outline"), on, gone,
+      return { name: m.name || this.nameOf(m.entity), icon: m.icon || st?.attributes.icon || controlDefaultIcon(this._isAuto(m) ? "mdi:weather-sunset-up" : this._reference && this._referencePopup ? (on ? "mdi:lightbulb-on" : "mdi:lightbulb-on-outline") : "mdi:palette-outline"), on, gone,
         hidden: this._isAuto(m) && !m.always && st?.state === "off", tap: () => this._start(m, false),
         /* Plus nur, wenn nach dem Dazumischen noch eine andere Stimmung übrig bleibt */
         plus: !on && [...now.keys()].some((r) => !mine.includes(r)) && (() => this._start(m, true)) };
@@ -530,7 +545,7 @@ class TilesKlima extends TilesBase {
     return modes.map(({ mode, name, icon, script }) => {
       const preset = !sel && presets.includes(mode), none = isOff(mode);
       return { name: name || (sel ? mode : none ? "Aus" : preset ? this._hass.formatEntityAttributeValue?.(st, "preset_mode", mode) : this._hass.formatEntityState?.(st, mode)) || mode,
-        color, icon: icon || MODE_ICONS[slug(mode)] || "mdi:thermostat", gone: GONE.includes(st.state),
+        color, icon: icon || controlDefaultIcon(MODE_ICONS[slug(mode)] || "mdi:thermostat"), gone: GONE.includes(st.state),
         on: none ? off : !off && (sel ? sel.state === mode : preset ? st.attributes.preset_mode === mode : st.state === mode),
         tap: () => this._run(mode, script, sel, preset, none) };
     });
@@ -564,7 +579,7 @@ class TilesAudio extends TilesBase {
     const lead = live.map((id) => this._group(id)[0]).find((id) => this._can(id));                    // hier läuft Musik, der man beitreten kann
     return this._rooms.map((r) => {
       const id = r.entity, st = this.st(id), on = st?.state === "playing", mates = this._group(id).filter((x) => x !== id);
-      return { name: r.name || this.nameOf(id), icon: r.icon || st?.attributes.icon || "mdi:speaker", on, gone: !st || GONE.includes(st.state),
+      return { name: r.name || this.nameOf(id), icon: r.icon || st?.attributes.icon || controlDefaultIcon("mdi:speaker"), on, gone: !st || GONE.includes(st.state),
         tap: () => this._solo(id, live, lead),
         plus: !on && lead && this._can(id) && (() => this.call("media_player.join", lead, { group_members: [id] })),
         minus: on && mates.length > 0 && this._can(id) && (() => this.call("media_player.unjoin", id)) };
@@ -607,7 +622,7 @@ class TilesQuellen extends TilesBase {
     const now = live ? [a.source, a.media_channel, a.media_title].filter(Boolean).map(slug) : [];
     /* genau eine Kachel: erst die gemeldete Quelle, dann Sendername, dann Titel */
     const hit = now.map((n) => all.find((s) => [s.source, s.name].some((x) => x && slug(x) === n))).find(Boolean);
-    return all.map((s) => ({ name: s.name || s.source, icon: s.icon || "mdi:radio", on: s === hit, gone: !st || st.state === "unavailable",
+    return all.map((s) => ({ name: s.name || s.source, icon: s.icon || controlDefaultIcon("mdi:radio"), defaultRadio:!s.icon, on: s === hit, gone: !st || st.state === "unavailable",
       tap: () => this.call("media_player.select_source", this._c.entity, { source: s.source }) }));
   }
 }
@@ -628,10 +643,10 @@ class TilesBeschattung extends TilesBase {
     if (!st) return [];
     const now = st.attributes.current_position ?? (st.state === "closed" ? 0 : st.state === "open" ? 100 : undefined), can = !!(st.attributes.supported_features & 4);
     const own = list(this._c.positions).filter((p) => p && Number.isFinite(+p.position));
-    const all = own.length ? own : [{ name: "Offen", position: 100, icon: "mdi:window-shutter-open" }, ...(can ? [{ name: "Halb", position: 50, icon: "mdi:window-shutter-settings" }] : []), { name: "Zu", position: 0, icon: "mdi:window-shutter" }];
+    const all = own.length ? own : [{ name: "Offen", position: 100, icon: controlDefaultIcon("mdi:window-shutter-open") }, ...(can ? [{ name: "Halb", position: 50, icon: controlDefaultIcon("mdi:window-shutter-settings") }] : []), { name: "Zu", position: 0, icon: controlDefaultIcon("mdi:window-shutter") }];
     const moving = ["opening", "closing"].includes(st.state), id = this._c.entity;
     const gap = (p) => Math.abs(+p.position - now), best = moving || now === undefined ? undefined : [...all].sort((a, b) => gap(a) - gap(b))[0];
-    return all.map((p) => ({ name: p.name || `${p.position} %`, icon: p.icon || "mdi:window-shutter", gone: GONE.includes(st.state), on: p === best && gap(p) <= 3,
+    return all.map((p) => ({ name: p.name || `${p.position} %`, icon: p.icon || controlDefaultIcon("mdi:window-shutter"), gone: GONE.includes(st.state), on: p === best && gap(p) <= 3,
       tap: () => (moving ? this.call("cover.stop_cover", id)                                           // Tipp während der Fahrt stoppt
         : +p.position === 100 ? this.call("cover.open_cover", id) : +p.position === 0 ? this.call("cover.close_cover", id)
           : this.call("cover.set_cover_position", id, { position: +p.position })) }));
@@ -674,7 +689,7 @@ class TilesFrei extends TilesBase {
       const st = this.st(t.entity), s = st?.state, d = domainOf(t.entity), want = list(t.state).flatMap((x) => String(x).split(",")).map((x) => x.trim()).filter(Boolean);
       const on = Array.isArray(t.active_when) ? t.active_when.length > 0 && t.active_when.every((w) => this._hit(w, t.entity)) : want.length ? want.includes(s) : t.option ? s === String(t.option)
         : !["scene", "button", "input_button"].includes(d) && !["off", "closed", "locked", "disarmed", "standby", "idle", "paused", "not_home", ...GONE].includes(s);
-      return { name: t.name || t.option || this.nameOf(t.entity), icon: t.icon || st?.attributes.icon || "mdi:gesture-tap-button", on: !!st && on, color: t.color,
+      return { name: t.name || t.option || this.nameOf(t.entity), icon: t.icon || st?.attributes.icon || controlDefaultIcon(controlDomainIcon[d]||"mdi:gesture-tap-button"), on: !!st && on, color: t.color,
         gone: !st || s === "unavailable", tap: () => (t.tap_action ? act(t, "tap") : this._auto(t, d)),
         hold: t.hold_action && t.hold_action.action !== "none" ? () => act(t, "hold") : undefined };
     });
@@ -693,9 +708,8 @@ class TilesFrei extends TilesBase {
 /* ======================================================================= */
 const COLOR_OPTIONS = Object.entries(COLORS).map(([value, [label]]) => ({ value, label }));
 const LABELS = { entity: "Entität", scenes: "Stimmungen", modes: "Modi", mode_entity: "Modus-Auswahl (input_select)", rooms: "Räume", sources: "Sender und Quellen", positions: "Positionen", tiles: "Kacheln",
-  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", design_mode: "Kartendesign", reference_layout: "Referenzlayout (leer = automatisch)", haptic: "Haptisches Feedback" };
+  columns: "Kacheln pro Reihe", height: "Höhe der Kacheln", color: "Farbe", reference_style: "Referenzdesign (leer = Theme folgen)", reference_layout: "Referenzlayout (leer = automatisch)", haptic: "Haptisches Feedback" };
 const HELP = {
-  design_mode: "Theme folgen nutzt das aktive Theme; klassisch ist weiterhin verfügbar.",
   height: "Leer = automatische Höhe des Designs. Alte 104-px-Werte im Raum-/Gewerke-Layout gelten weiterhin als automatisch.",
   scenes: "Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, wenn in einem anderen Raum schon eine Stimmung läuft.",
   modes: "Leer lassen = alle Modi automatisch.", mode_entity: "Leer lassen = wird automatisch gesucht, sonst die Modi des Geräts.",
@@ -722,7 +736,8 @@ class TilesEditor extends HTMLElement {
     return String(theme?.modes?.[themes.darkMode?"dark":"light"]?.["myhs-loxone-reference"] ?? theme?.["myhs-loxone-reference"] ?? "")==="1";
   }
   _data() {
-    const base = this.card.base(), data = {...base,...this._config,design_mode:this._config.reference_style===true?"reference":this._config.reference_style===false?"legacy":"theme"};
+    const base = this.card.base(), data = {...base,...this._config};
+    delete data.design_mode;
     if (this._reference() && !("height" in this._config)) delete data.height;
     return data;
   }
@@ -730,7 +745,6 @@ class TilesEditor extends HTMLElement {
     const ref = this._reference();
     return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
-      { name: "design_mode", selector: {select:{mode:"dropdown",options:[{value:"theme",label:"Theme folgen"},{value:"reference",label:"Neues MYHS-Design"},{value:"legacy",label:"Klassisches Design"}]}} },
       ...(ref && (this.card === TilesFrei || this.card.prototype instanceof TilesFrei) ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
         { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: ref ? "box" : "slider", unit_of_measurement: "px" } } }] },
@@ -757,13 +771,12 @@ class TilesEditor extends HTMLElement {
   changed(value) {
     const base = this.card.base(), out = {}, shown=this._data(), ref=this._reference();
     value = {...value};
-    const mode=value.design_mode; delete value.design_mode;
-    if(mode==="reference") value.reference_style=true;
-    else if(mode==="legacy") value.reference_style=false;
-    else if(mode==="theme") delete value.reference_style;
+    delete value.design_mode;
+    if("reference_style" in this._config)value.reference_style=this._config.reference_style;
+    else delete value.reference_style;
     const visible=new Set();
     const collect=fields=>fields.forEach(f=>{if(f.name)visible.add(f.name);if(f.schema)collect(f.schema);}); collect(this.schema());
-    for(const [k,v] of Object.entries(this._config)) if(k!=="reference_style"&&!visible.has(k))value[k]=v;
+    for(const [k,v] of Object.entries(this._config)) if(k!=="reference_style"&&k!=="design_mode"&&!visible.has(k))value[k]=v;
     for (const [k, v] of Object.entries(value)) {
       if (!visible.has(k) && k in this._config && k!=="reference_style") {out[k]=this._config[k];continue;}
       if (v === undefined || v === null || v === "") continue;

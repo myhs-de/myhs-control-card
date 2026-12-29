@@ -12,7 +12,7 @@ Große Auswahlkacheln für Home Assistant: Lichtstimmungen, Klima-Modi, Musik in
 
 ### Visueller Editor im neuen MYHS-Design
 
-„Kartendesign“ kann dem Theme folgen oder explizit auf neu beziehungsweise klassisch eingestellt werden. Die Auswahl der Layoutvariante wird nur im neuen Design angezeigt. Leere Kachelhöhen verwenden die zum Layout passende automatische Größe (statt der früher im Editor angezeigten 104 px). Vorhandene Konfigurationen und registrierte Icons wie `local:add-1` bleiben erhalten.
+Das Kartendesign folgt automatisch dem Theme. Die Auswahl der Layoutvariante wird nur im neuen Design angezeigt. Leere Kachelhöhen verwenden die zum Layout passende automatische Größe (statt der früher im Editor angezeigten 104 px). Vorhandene Konfigurationen und registrierte Icons wie `local:add-1` bleiben erhalten.
 
 
 ## Alle Karten
@@ -191,3 +191,7 @@ Shared MYHS color palette and theme-driven overview typography; selection action
 ### Kompakte Popup-Steuerkacheln (1.17.0)
 
 Bei drei oder mehr Spalten beträgt die automatische Höhe 75–88 px statt der zweispaltigen Szenenhöhe von 110–124 px. Symbole sind 30 px groß, Beschriftungen standardmäßig 15 px mit bis zu zwei Zeilen. Individuelle Höhe hat weiterhin Vorrang; Theme-Variablen: `myhs-popup-narrow-control-height` und `myhs-popup-narrow-control-font-size`.
+
+### Standard-Icons und Kartendesign
+
+Der visuelle Editor benötigt keine separate Kartendesign-Auswahl. Bestehende explizite YAML-Optionen (z. B. `reference_style`) bleiben erhalten. Registrierte `local:`-Icons werden als Standard bevorzugt; individuell eingestellte Icons werden nicht überschrieben. Ohne passende lokale Zuordnung bleibt der bestehende Fallback erhalten.

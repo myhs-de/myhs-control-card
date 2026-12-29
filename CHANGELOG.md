@@ -1,5 +1,11 @@
 # Änderungen – MYHS Control Card
 
+## 1.18.0
+
+- Vereinfachte visuelle Editoren ohne separate Kartendesign-Auswahl; bestehende YAML-Überschreibungen bleiben erhalten.
+- Registrierte lokale Icons als Standard, individuelle Icons bleiben erhalten. Wo kein passendes lokales Symbol verfügbar ist, bleibt der bisherige Fallback.
+- Optionale MYHS-Zusatzicons werden nur verwendet, wenn der Iconprovider sie bereitstellt.
+
 ## 1.17.0
 
 - Dreispaltige und schmalere vertikale Popup-Steuerkacheln: 75–88 px statt 78–92 px Höhe, 30 px Symbole, 15 px Beschriftung und kompakterer Zwischenraum. Zweispaltige Szenen und individuelle Höhen bleiben unverändert.
