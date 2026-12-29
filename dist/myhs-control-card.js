@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.2";
+const VERSION = "1.18.3";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -172,7 +172,7 @@ ha-card{container-type:inline-size}
 }
 /* Vertical popup controls and category/room tiles share one responsive height.
    Explicit per-card --k-h overrides (including horizontal compact tiles) still take precedence. */
-.grid.lx-reference.lx-popup,
+.grid.lx-reference.lx-popup {--t-h:var(--myhs-popup-scene-height,140px);--t-g:10px;}
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-h:var(--myhs-overview-tile-height,clamp(110px,calc(29.3vw - 2px),124px));
 }
@@ -226,6 +226,9 @@ ha-card{container-type:inline-size}
 .grid.lx-reference .plus:focus-visible {box-shadow:inset 0 0 0 2px var(--k-c);border-radius:8px}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
+/* Only light-detail popups may provide the contrasting selected scene palette. */
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {background:var(--myhs-popup-selected-surface,color-mix(in srgb,var(--k-c) 22%,var(--control-surface)))!important;}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on .in span {color:var(--myhs-popup-selected-ink,var(--myhs-lx-on-surface,var(--primary-text-color)));}
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
 .grid.lx-reference.lx-popup:not(.lx-compact) .in span {font-size:var(--myhs-popup-scene-font-size,16px)!important;line-height:21px!important;max-height:42px}
 .grid.lx-reference.lx-popup.eng:not(.lx-compact) .in span {font-size:var(--myhs-popup-narrow-control-font-size,15px)!important;line-height:18px!important;max-height:36px}
