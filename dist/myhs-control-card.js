@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.4";
+const VERSION = "1.18.5";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -759,12 +759,14 @@ class TilesEditor extends HTMLElement {
   }
   schema() {
     const ref = this._reference();
-    return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
+    return [...this.card.schema(this._config, this._hass),
+      {type:"expandable",name:"",flatten:true,title:"Bedienung",icon:"mdi:gesture-tap",schema:[{name:"haptic",selector:{boolean:{}}}]},
+      { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
       ...(ref && (this.card === TilesFrei || this.card.prototype instanceof TilesFrei) ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
-        { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: ref ? "box" : "slider", unit_of_measurement: "px" } } }] },
-      { name: "haptic", selector: { boolean: {} } }] }];
+        { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: "box", unit_of_measurement: "px" } } }] }] }];
+
   }
   async _render() {
     if (!this.isConnected || !this._config || !this._hass || !this.card) return;
