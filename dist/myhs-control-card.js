@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.1";
+const VERSION = "1.18.6";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -172,12 +172,20 @@ ha-card{container-type:inline-size}
 }
 /* Vertical popup controls and category/room tiles share one responsive height.
    Explicit per-card --k-h overrides (including horizontal compact tiles) still take precedence. */
-.grid.lx-reference.lx-popup,
+.grid.lx-reference.lx-popup {--t-h:var(--myhs-popup-scene-height,128px);--t-g:10px;}
 .grid.lx-reference.lx-overview:not(.lx-popup) {
-  --t-h:var(--myhs-overview-tile-height,clamp(110px,calc(29.3vw - 2px),124px));
+  --t-h:var(--myhs-overview-tile-height,128px);
 }
 /* Narrow selection tiles scale to their smaller width. Two-column scenes and
    explicit heights remain unchanged. */
+/* The desktop reference MoodTile uses 140px height, 10px content gap and a 20px radius.
+   Mobile dimensions and explicit configured heights remain unchanged. */
+@media (min-width:768px){
+  :host(myhs-light-control-card) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact),
+  :host(control-tiles-licht) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact){--t-h:var(--myhs-desktop-mood-height,140px);--t-g:10px;--t-p:12px}
+  :host(myhs-light-control-card) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact) .in span,
+  :host(control-tiles-licht) .grid.lx-reference.lx-popup:not(.eng):not(.lx-compact) .in span{line-height:17px!important;max-height:34px}
+}
 .grid.lx-reference.lx-popup.eng:not(.lx-compact) {
   --t-h:var(--myhs-popup-narrow-control-height,clamp(75px,calc(19.5vw - 1px),88px));
   --t-i:30px;--t-b:30px;--t-f:15px;--t-g:3px;--t-p:3px 5px;
@@ -185,12 +193,24 @@ ha-card{container-type:inline-size}
 /* Overview navigation tiles retain the user's photo/category backgrounds. */
 .grid.lx-reference.lx-overview:not(.lx-popup) {
   --t-f:var(--myhs-overview-title-size,18px)!important;--t-i:var(--myhs-card-icon-size,32px)!important;--t-b:34px!important;--t-g:16px!important;
-  --t-p:12px 8px!important;gap:12px!important;width:100%;min-width:0;box-sizing:border-box;
+  --t-p:12px 8px!important;gap:var(--myhs-lx-grid-gap,12px)!important;width:100%;min-width:0;box-sizing:border-box;
 }
 .grid.lx-reference.lx-overview:not(.lx-popup) ha-card {
   border-radius:var(--myhs-overview-tile-radius,16px)!important;
   box-shadow:var(--myhs-lx-shadow,none);border:0!important;
 }
+/* Use the exact same icon box as the reference entity cards. */
+.grid.lx-reference.lx-overview:not(.lx-popup) .in ha-icon {
+  width:var(--myhs-card-icon-size,32px);height:var(--myhs-card-icon-size,32px);
+  --mdc-icon-size:var(--myhs-card-icon-size,32px);
+}
+.grid.lx-reference.lx-overview:not(.lx-popup) ha-card.overview-colored{--k-i:var(--k-c)}
+.grid.lx-reference.lx-overview:not(.lx-popup) ha-card:not(.overview-colored){--k-i:var(--primary-text-color)}
+.grid.lx-reference.lx-overview:not(.lx-popup) ha-card.overview-photo {
+  background:linear-gradient(180deg,rgba(0,0,0,.50),rgba(0,0,0,.78)),var(--myhs-room-photo) center/cover no-repeat,#252525!important;
+  --k-i:#fff;color:#fff;text-shadow:0 0 6px #000;
+}
+.grid.lx-reference.lx-overview:not(.lx-popup) ha-card.overview-photo .in span{color:#fff}
 .grid.lx-reference.lx-overview:not(.lx-popup) .in span {
   font-family:"MYHS Loxone Reference","LOXONE Sans",var(--primary-font-family,sans-serif),sans-serif!important;
   font-size:var(--myhs-overview-title-size,18px)!important;font-weight:var(--myhs-overview-title-weight,400)!important;line-height:23px!important;
@@ -218,6 +238,13 @@ ha-card{container-type:inline-size}
 .grid.lx-reference .plus:focus-visible {box-shadow:inset 0 0 0 2px var(--k-c);border-radius:8px}
 .grid.lx-reference ha-card:has(.plus:not([hidden])) .in {padding-top:calc(12px + 8px)}
 /* The selection icon and label remain centered even when the add/remove button is visible. */
+/* Only light-detail popups may provide the contrasting selected scene palette. */
+/* Thermal mode groups inherit their own compact geometry from the popup wrapper. */
+.grid.lx-reference.lx-popup:not(.lx-compact){grid-template-columns:repeat(var(--myhs-popup-mode-columns,var(--k-cols,2)),minmax(0,1fr));--t-h:var(--myhs-popup-mode-height,var(--myhs-popup-scene-height,128px));--t-i:var(--myhs-popup-mode-icon-size,32px);--t-b:var(--myhs-popup-mode-icon-size,36px);--t-p:var(--myhs-popup-mode-padding,12px 8px);--t-g:var(--myhs-popup-mode-gap,10px);}
+.grid.lx-reference.lx-popup.eng:not(.lx-compact){--t-h:var(--myhs-popup-mode-height,var(--myhs-popup-narrow-control-height,84px));--t-i:var(--myhs-popup-mode-icon-size,30px);--t-b:30px;}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {--k-i:var(--myhs-popup-selected-icon,var(--k-c));}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on {background:var(--myhs-popup-selected-surface,color-mix(in srgb,var(--k-c) 22%,var(--control-surface)))!important;}
+.grid.lx-reference.lx-popup:not(.lx-custom-surface) ha-card.on .in span {color:var(--myhs-popup-selected-ink,var(--myhs-lx-on-surface,var(--primary-text-color)));}
 .grid.lx-reference.lx-popup .in span { font-weight:600; }
 .grid.lx-reference.lx-popup:not(.lx-compact) .in span {font-size:var(--myhs-popup-scene-font-size,16px)!important;line-height:21px!important;max-height:42px}
 .grid.lx-reference.lx-popup.eng:not(.lx-compact) .in span {font-size:var(--myhs-popup-narrow-control-font-size,15px)!important;line-height:18px!important;max-height:36px}
@@ -342,6 +369,12 @@ class TilesBase extends HTMLElement {
       const { card, icon, text, plus } = this._tiles[i], color = COLORS[d.color] ? d.color : COLORS[this._c.color] ? this._c.color : this.constructor.color;
       card.style.setProperty("--k-rgb", `var(--custom_rgb_${color},${COLORS[color][1]})`);
       card.style.setProperty("--k-c", color === "white" ? "var(--custom_white,var(--primary-text-color,#fff))" : `var(--custom_${color}, rgb(${COLORS[color][1]}))`);
+      card.classList.toggle("overview-colored", !!d.color);
+      const photo=typeof d.background_image==="string"&&d.show_background===true?d.background_image.trim():"";
+      const photoValid=/^(?:\/(?!\/)|https?:\/\/)/i.test(photo)&&!/[\u0000-\u001f]/.test(photo);
+      card.classList.toggle("overview-photo",photoValid);
+      if(photoValid)card.style.setProperty("--myhs-room-photo","url("+JSON.stringify(photo)+")");
+      else card.style.removeProperty("--myhs-room-photo");
       const symbol=d.icon==="local:lightbulb-3"&&d.on?"mdi:lightbulb-on":d.icon;
       if (icon.icon !== symbol) icon.icon = symbol;
       if(d.defaultRadio)controlDefaultIcon("mdi:radio",extra=>{if(icon.icon===d.icon)icon.icon=extra;});
@@ -660,7 +693,7 @@ class TilesBeschattung extends TilesBase {
 class TilesFrei extends TilesBase {
   static color = "blue";
   static getStubConfig(hass) { return { tiles: Object.keys(hass?.states || {}).filter((id) => ["switch", "input_boolean"].includes(domainOf(id))).slice(0, 2).map((entity) => ({ entity })) }; }
-  static schema() {
+  static schema(c={}) {
     return [rows("tiles", "name", "entity", { entity: { label: "Entität", required: true, selector: { entity: {} } }, ...NAME,
       option: { label: "Option (nur bei Auswahlfeldern)", selector: { text: {} } },
       state: { label: "Leuchtet bei diesem Zustand (leer = automatisch)", selector: { text: {} } },
@@ -668,6 +701,10 @@ class TilesFrei extends TilesBase {
         entity:{label:"Entität (leer = Kachel)",selector:{entity:{}}},attribute:{label:"Attribut (optional)",selector:{text:{}}},state:{label:"Zustand",selector:{select:{multiple:true,custom_value:true,options:[]}}},not:{label:"Nicht diese Zustände",selector:{select:{multiple:true,custom_value:true,options:[]}}},above:{label:"Ab",selector:{number:{mode:"box",step:"any"}}},below:{label:"Bis",selector:{number:{mode:"box",step:"any"}}},missing:{label:"Fehlender Wert zählt als aktiv",selector:{boolean:{}}}
       }}}},
       color: { label: "Farbe", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
+      ...(c?.reference_layout==="overview"?{
+        show_background:{label:"Raumbild anzeigen",selector:{boolean:{}}},
+        background_image:{label:"Raumbild (Pfad /local/… oder Bild-URL)",selector:{text:{}}}
+      }:{}),
       tap_action: { label: "Beim Antippen (leer = automatisch)", selector: { ui_action: {} } },
       hold_action: { label: "Beim Gedrückthalten", selector: { ui_action: {} } } })];
   }
@@ -691,6 +728,7 @@ class TilesFrei extends TilesBase {
       const on = Array.isArray(t.active_when) ? t.active_when.length > 0 && t.active_when.every((w) => this._hit(w, t.entity)) : want.length ? want.includes(s) : t.option ? s === String(t.option)
         : !["scene", "button", "input_button"].includes(d) && !["off", "closed", "locked", "disarmed", "standby", "idle", "paused", "not_home", ...GONE].includes(s);
       return { name: t.name || t.option || this.nameOf(t.entity), icon: t.icon || st?.attributes.icon || controlDefaultIcon(controlDomainIcon[d]||"mdi:gesture-tap-button"), on: !!st && on, color: t.color,
+        show_background:t.show_background,background_image:t.background_image,
         gone: !st || s === "unavailable", tap: () => (t.tap_action ? act(t, "tap") : this._auto(t, d)),
         hold: t.hold_action && t.hold_action.action !== "none" ? () => act(t, "hold") : undefined };
     });
@@ -744,12 +782,14 @@ class TilesEditor extends HTMLElement {
   }
   schema() {
     const ref = this._reference();
-    return [...this.card.schema(this._config, this._hass), { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
+    return [...this.card.schema(this._config, this._hass),
+      {type:"expandable",name:"",flatten:true,title:"Bedienung",icon:"mdi:gesture-tap",schema:[{name:"haptic",selector:{boolean:{}}}]},
+      { type: "expandable", name: "", flatten: true, title: "Aussehen", icon: "mdi:palette", schema: [
       { name: "color", selector: { select: { mode: "dropdown", options: COLOR_OPTIONS } } },
       ...(ref && (this.card === TilesFrei || this.card.prototype instanceof TilesFrei) ? [{ name: "reference_layout", selector: { select: { options: [{value:"overview",label:"Räume / Gewerke"},{value:"selection",label:"Auswahlkacheln"}] } } }] : []),
       { type: "grid", name: "", schema: [{ name: "columns", selector: { number: { min: 1, max: 4, step: 1, mode: "box" } } },
-        { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: ref ? "box" : "slider", unit_of_measurement: "px" } } }] },
-      { name: "haptic", selector: { boolean: {} } }] }];
+        { name: "height", selector: { number: { min: 42, max: 220, step: 1, mode: "box", unit_of_measurement: "px" } } }] }] }];
+
   }
   async _render() {
     if (!this.isConnected || !this._config || !this._hass || !this.card) return;
