@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.19.0";
+const VERSION = "1.20.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -917,6 +917,17 @@ const num = v => (v == null || v === '' || isNaN(v) ? null : Number(v).toLocaleS
 const known = s => !!s && !['unknown', 'unavailable'].includes(s.state);
 const present = s => known(s) && ['on', 'home'].includes(s.state);
 
+const key = v => String(v).replace(/_zimmer$/, '').replace('kueche', 'kuche').replace('badezimmer', 'bad');
+/* Der visuelle Editor speichert flach, YAML darf heating/light auch verschachteln. */
+const normalize = r => {
+  const room = { name: r.name, id: r.id || key(r.name.toLowerCase().replace(/ü/g, 'ue').replace(/ö/g, 'oe').replace(/ä/g, 'ae').replace(/\s+/g, '_')) };
+  if (r.heating) room.heating = r.heating;
+  else if (r.climate || r.status) room.heating = { climate: r.climate, status: r.status, window: r.window, presence: r.presence, comfort_from: r.comfort_from, comfort_to: r.comfort_to };
+  if (r.light && typeof r.light === 'object') room.light = r.light;
+  else if (r.light) room.light = { entity: r.light, adaptive: r.adaptive, scene: r.scene, pause_automation: r.pause_automation };
+  return room;
+};
+
 class MyhsLogicCard extends HTMLElement {
   constructor() {
     super();
@@ -925,9 +936,12 @@ class MyhsLogicCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!Array.isArray(config.rooms) || !config.rooms.length) throw new Error('MYHS Logik: Bitte unter "rooms" mindestens einen Raum eintragen.');
     this._config = { central: 'input_select.heizmodus_zentral', pause_minutes: 120, reset_script: 'script.zurueck_zur_automatik', ...config };
-    this._room = Math.max(0, config.rooms.findIndex(r => r.name === config.room));
+    this._own = list(config.rooms).filter(r => r && r.name).map(normalize);
+    this._rooms = this._own;
+    this._room = null;
+    this._found = 0;
+    this._autos = {};
     this._view = config.view === 'light' ? 'light' : 'heating';
     this._sig = null;
     this._render();
@@ -939,20 +953,63 @@ class MyhsLogicCard extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, rows: 'auto', min_columns: 6 }; }
 
+  /* Ohne eigene Räume: aus den Logik-Sensoren und den adaptiven Lichtern selbst zusammenstellen. */
+  _find() {
+    const st = this._hass.states, rooms = new Map(), get = (k, name) => rooms.get(k) || rooms.set(k, { name, id: k }).get(k);
+    for (const [id, s] of Object.entries(st)) {
+      const m = id.match(/^sensor\.logik_heizung_(.+)$/);
+      if (!m) continue;
+      const a = s.attributes, room = get(key(m[1]), String(a.friendly_name || m[1]).replace(/^Logik Heizung\s+/i, ''));
+      room.id = m[1];
+      room.heating = { status: id, climate: a.heizung, window: a.fenster, presence: a.praesenz_quellen, comfort_from: a.komfort_von, comfort_to: a.komfort_bis };
+    }
+    const pauses = {};
+    for (const [id, s] of Object.entries(st)) {
+      const m = id.startsWith('automation.') && String(s.attributes.id || '').match(/^szene_pausiert_adaptiv_(.+)$/);
+      if (m) pauses[key(m[1])] = s.attributes.id;
+    }
+    const scenes = Object.keys(st).filter(id => id.startsWith('sensor.aktive_szene_'));
+    for (const id of Object.keys(st)) {
+      const m = id.match(/^switch\.adaptives_licht_(.+)$/);
+      if (!m || /_(sleep_mode|adapt_color|adapt_brightness)$/.test(m[1])) continue;
+      const k = key(m[1]), light = `light.licht_${m[1]}`;
+      if (!st[light] || (Object.keys(pauses).length && !pauses[k])) continue;
+      const area = this._hass.areas?.[this._hass.entities?.[id]?.area_id]?.name;
+      const room = get(k, (area || m[1].replace(/_/g, ' ').replace(/(^|\s)\S/g, c => c.toUpperCase())).replace(/\s+Zimmer$/, ''));
+      room.light = { entity: light, adaptive: id, scene: scenes.find(x => key(x.slice(20)) === k), pause_automation: pauses[k], scene_prefix: [area].filter(Boolean) };
+    }
+    return [...rooms.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+
   static getConfigForm() {
+    const entity = (label, domain) => ({ label, selector: { entity: { filter: [].concat(domain).map(d => ({ domain: d })) } } });
+    const many = (label, domain) => ({ label, selector: { entity: { multiple: true, filter: [].concat(domain).map(d => ({ domain: d })) } } });
+    const text = label => ({ label, selector: { text: {} } });
     return {
       schema: [
         { name: 'title', selector: { text: {} } },
         { name: 'view', selector: { select: { mode: 'dropdown', options: [{ value: 'heating', label: 'Heizung' }, { value: 'light', label: 'Licht' }] } } },
         { name: 'room', selector: { text: {} } },
-        { name: 'rooms', required: true, selector: { object: {} } },
+        { name: 'rooms', selector: { object: { multiple: true, label_field: 'name', fields: {
+          name: { ...text('Name'), required: true },
+          climate: entity('Heizung', 'climate'),
+          status: entity('Heizung: Logik-Sensor', 'sensor'),
+          window: many('Heizung: Fenster und Türen', 'binary_sensor'),
+          presence: many('Heizung: Präsenz', ['binary_sensor', 'person']),
+          comfort_from: text('Heizung: Komfort ab (z. B. 06:00)'),
+          comfort_to: text('Heizung: Komfort bis (z. B. 22:00)'),
+          id: text('Heizung: Raum-Kennung für „Zurück zur Automatik“'),
+          light: entity('Licht', 'light'),
+          adaptive: entity('Licht: Adaptiv-Schalter', 'switch'),
+          scene: entity('Licht: Sensor aktive Szene', 'sensor'),
+          pause_automation: text('Licht: ID der Pausen-Automation'),
+        } } } },
       ],
-      computeLabel: s => ({ title: 'Titel', view: 'Startansicht', room: 'Startraum (Name)', rooms: 'Räume' }[s.name]),
+      computeLabel: s => ({ title: 'Titel', view: 'Startansicht', room: 'Startraum (Name)', rooms: 'Eigene Räume' }[s.name]),
+      computeHelper: s => (s.name === 'rooms' ? 'Leer lassen: Die Karte findet die Räume selbst.' : undefined),
     };
   }
-  static getStubConfig() {
-    return { rooms: [{ name: 'Wohnzimmer', id: 'wohnzimmer', heating: { climate: 'climate.heizung_wohnzimmer' }, light: { entity: 'light.licht_wohnzimmer' } }] };
-  }
+  static getStubConfig() { return { title: 'Was gilt gerade?' }; }
 
   _s(id) { return id ? this._hass.states[id] : undefined; }
 
@@ -997,7 +1054,7 @@ class MyhsLogicCard extends HTMLElement {
 
   _light(room) {
     const l = room.light, light = this._s(l.entity), adaptive = this._s(l.adaptive), scene = this._s(l.scene);
-    const auto = l.pause_automation ? Object.values(this._hass.states).find(s => s.entity_id.startsWith('automation.') && s.attributes.id === l.pause_automation) : null;
+    const auto = this._automation(l.pause_automation);
     const start = auto?.attributes.last_triggered ? Date.parse(auto.attributes.last_triggered) : NaN;
     const left = Math.ceil((start + this._config.pause_minutes * 60000 - Date.now()) / 60000);
     const adaptiveOn = adaptive?.state === 'on';
@@ -1023,6 +1080,16 @@ class MyhsLogicCard extends HTMLElement {
     };
   }
 
+  _automation(id) {
+    if (!id) return null;
+    const hit = this._s(this._autos[id]?.entity);
+    if (hit?.attributes.id === id) return hit;
+    if (this._autos[id] && Date.now() - this._autos[id].at < 60000) return null;
+    const found = Object.values(this._hass.states).find(s => s.entity_id.startsWith('automation.') && s.attributes.id === id);
+    this._autos[id] = { entity: found?.entity_id, at: Date.now() };
+    return found || null;
+  }
+
   _call(service, data) {
     const [domain, name] = service.split('.');
     this._hass.callService(domain, name, data);
@@ -1033,7 +1100,7 @@ class MyhsLogicCard extends HTMLElement {
     if (!b) return;
     this.dispatchEvent(new CustomEvent('haptic', { bubbles: true, composed: true, detail: 'light' }));
     window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
-    if (b.dataset.act === 'room') this._room = Number(b.dataset.i);
+    if (b.dataset.act === 'room') this._room = this._rooms[Number(b.dataset.i)]?.name;
     if (b.dataset.act === 'view') this._view = b.dataset.v;
     if (b.dataset.act === 'reset') this._reset?.();
     this._render();
@@ -1041,13 +1108,21 @@ class MyhsLogicCard extends HTMLElement {
 
   _render() {
     if (!this._config || !this._hass) return;
-    const room = this._config.rooms[this._room] || this._config.rooms[0];
+    // Suche nur ab und zu, nicht bei jeder Zustandsänderung im Haus.
+    if (!this._own.length && !(Date.now() - this._found < (this._rooms.length ? 60000 : 3000))) { this._rooms = this._find(); this._found = Date.now(); }
+    if (!this._rooms.length) {
+      if (this._sig === 'leer') return;
+      this._sig = 'leer';
+      this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card style="--c:${COLORS.heating}"><div class="title">${esc(this._config.title || 'MYHS Logik')}</div><div class="sub">Noch keine Räume gefunden. Die Karte braucht die Logik-Sensoren aus Node-RED oder eigene Räume im Editor.</div></ha-card>`;
+      return;
+    }
+    const room = this._rooms.find(r => r.name === (this._room ?? this._config.room)) || this._rooms[0];
     const views = ['heating', 'light'].filter(v => room[v]);
     const view = views.includes(this._view) ? this._view : views[0];
     if (!view) return;
     const d = view === 'heating' ? this._heating(room) : this._light(room);
     this._reset = d.reset;
-    const sig = JSON.stringify([this._room, view, d, !!d.reset]);
+    const sig = JSON.stringify([room.name, this._rooms.map(r => r.name), view, d, !!d.reset]);
     if (sig === this._sig) return;
     this._sig = sig;
     const scroll = this.shadowRoot.querySelector('.rooms')?.scrollLeft || 0;
@@ -1057,7 +1132,7 @@ class MyhsLogicCard extends HTMLElement {
     };
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card style="--c:${COLORS[view]}">
       ${this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : ''}
-      ${this._config.rooms.length > 1 ? `<div class="rooms">${this._config.rooms.map((r, i) => `<button data-act="room" data-i="${i}" aria-pressed="${i === this._room}">${esc(r.name)}</button>`).join('')}</div>` : ''}
+      ${this._rooms.length > 1 ? `<div class="rooms">${this._rooms.map((r, i) => `<button data-act="room" data-i="${i}" aria-pressed="${r === room}">${esc(r.name)}</button>`).join('')}</div>` : ''}
       ${views.length > 1 ? `<div class="views">${views.map(v => `<button data-act="view" data-v="${v}" aria-pressed="${v === view}"><ha-icon icon="${v === 'heating' ? 'local:temperature-increase' : 'local:lightbulb-3'}"></ha-icon>${v === 'heating' ? 'Heizung' : 'Licht'}</button>`).join('')}</div>` : ''}
       <ol>${d.rules.map(rule).join('')}</ol>
       <div class="result ${d.active ? 'on' : ''}"><span class="dot"><ha-icon icon="${d.icon}"></ha-icon></span><span class="txt"><span class="sub">${esc(d.name)}</span><span class="main">${esc(d.value)}</span>${d.note ? `<span class="sub">${esc(d.note)}</span>` : ''}</span></div>
@@ -1102,5 +1177,5 @@ li.hit::after{background:rgb(var(--c))}
 
 if (!customElements.get('myhs-logic-card')) customElements.define('myhs-logic-card', MyhsLogicCard);
 window.customCards = window.customCards || [];
-if (!window.customCards.some(c => c.type === 'myhs-logic-card')) window.customCards.push({ type: 'myhs-logic-card', name: 'MYHS Logik', description: 'Zeigt je Raum, welche Regel gerade gilt', preview: false });
+if (!window.customCards.some(c => c.type === 'myhs-logic-card')) window.customCards.push({ type: 'myhs-logic-card', name: 'MYHS Logik', description: 'Zeigt je Raum, welche Regel gerade gilt. Findet die Räume selbst', preview: false });
 })();

@@ -1,5 +1,10 @@
 # Änderungen – MYHS Control Card
 
+## 1.20.0
+
+- **MYHS Logik** ohne YAML: Karte auswählen, Räume, Heizung und Licht findet sie selbst.
+- Eigene Räume lassen sich im visuellen Editor anlegen. Vorhandener YAML-Code funktioniert weiter.
+
 ## 1.19.0
 
 - Neue Karte **MYHS Logik** (`custom:myhs-logic-card`): zeigt je Raum live, welche Regel Heizung und Licht gerade bestimmt, mit Restzeit und Knopf „Zurück zur Automatik“.

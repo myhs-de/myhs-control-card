@@ -56,6 +56,12 @@ Ein normaler Tipp startet nur diese Stimmung und schaltet die übrigen Räume au
 
 Zeigt je Raum, warum Heizung und Licht gerade so eingestellt sind. Die Regeln stehen untereinander, die gerade gültige leuchtet, darunter steht das Ergebnis.
 
+**Ohne YAML (ab 1.20.0):** „Karte hinzufügen“ → **MYHS Logik** → Speichern. Die Karte findet die Räume über `sensor.logik_heizung_…` und `switch.adaptives_licht_…` selbst. Eigene Räume lassen sich im visuellen Editor anlegen.
+
+Damit Fenster, Präsenz und Zeiten automatisch erscheinen, liefert der Sensor zusätzlich `heizung`, `fenster`, `praesenz_quellen`, `komfort_von` und `komfort_bis`.
+
+Oder alles von Hand:
+
 ```yaml
 type: custom:myhs-logic-card
 title: Was gilt gerade?
