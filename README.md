@@ -33,6 +33,7 @@ Das Kartendesign folgt automatisch dem Theme. Die Auswahl der Layoutvariante wir
 | Sender / Quellen | `custom:myhs-source-control-card` | Sender oder Quelle wählen | – |
 | Beschattung | `custom:myhs-cover-control-card` | Position anfahren, während der Fahrt stoppen | – |
 | Frei belegbar | `custom:myhs-custom-control-card` | schalten, Option wählen oder eigene Aktion | – |
+| Logik | `custom:myhs-logic-card` | Raum oder Ansicht wählen | – |
 
 ## MYHS Referenzdesign (ab 1.8.0)
 
@@ -50,6 +51,37 @@ Mit `reference_style: true` bzw. `false` lässt sich der Stil pro Karte erzwinge
 ![Stimmungen dazumischen](images/mischen-hell.png)
 
 Ein normaler Tipp startet nur diese Stimmung und schaltet die übrigen Räume aus. Das Plus erscheint, sobald in einem anderen Raum schon eine Stimmung läuft.
+
+## MYHS Logik (ab 1.19.0)
+
+Zeigt je Raum, warum Heizung und Licht gerade so eingestellt sind. Die Regeln stehen untereinander, die gerade gültige leuchtet, darunter steht das Ergebnis.
+
+```yaml
+type: custom:myhs-logic-card
+title: Was gilt gerade?
+central: input_select.heizmodus_zentral
+rooms:
+  - name: Wohnzimmer
+    id: wohnzimmer
+    heating:
+      climate: climate.heizung_wohnzimmer
+      status: sensor.logik_heizung_wohnzimmer
+      window: binary_sensor.fenster_wohnzimmer
+      presence: binary_sensor.praesenz_wohnzimmer
+      comfort_from: "06:00"
+      comfort_to: "22:00"
+    light:
+      entity: light.wohnzimmer
+      adaptive: switch.adaptives_licht_wohnzimmer
+      scene: sensor.aktive_szene_wohnzimmer
+      pause_automation: szene_pausiert_adaptiv_wohnzimmer
+```
+
+- `status`: Sensor mit dem Betriebsmodus (Komfort, Eco, Gebäudeschutz, Aus) und den Attributen `grund`, `solltemperatur` und `uebersteuert`. Er kommt aus der eigenen Raumregelung, z. B. Node-RED.
+- `scene`: Sensor, dessen Zustand die aktive Szene ist (`scene.…`).
+- `pause_automation`: `id` der Automation, die das adaptive Licht nach einer Szene pausiert. Dauer über `pause_minutes` (Standard 120).
+- `reset_script`: Skript für „Zurück zur Automatik“ bei der Heizung (Standard `script.zurueck_zur_automatik`), bekommt den Raum als `raum`.
+- `heating` oder `light` kann je Raum fehlen.
 
 ## Installation
 

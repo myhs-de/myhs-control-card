@@ -7,7 +7,7 @@
  *   custom:myhs-cover-control-card   feste Positionen (Offen, Halb, Zu …)
  *   custom:myhs-custom-control-card               frei belegbar: Schalter, Auswahlfelder, Alarm, Skripte …
  */
-const VERSION = "1.18.6";
+const VERSION = "1.19.0";
 
 /* ---------- Farben: zuerst die eigene Palette aus dem Theme, sonst Ersatzwert ---------- */
 const COLORS = {
@@ -907,3 +907,200 @@ for (const [type, cls, name, description] of [
   if (!window.customCards.some((c) => c.type === tag)) window.customCards.push({ type: tag, name, description, preview: true });
 }
 console.info(`%c MYHS CONTROL CARD %c ${VERSION} `, "background:#00bcd4;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
+
+/* MYHS Logik – zeigt je Raum, welche Regel Heizung und Licht gerade bestimmt. */
+(() => {
+const COLORS = { heating: '255,152,0', light: '255,204,0' };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const list = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
+const num = v => (v == null || v === '' || isNaN(v) ? null : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 }));
+const known = s => !!s && !['unknown', 'unavailable'].includes(s.state);
+const present = s => known(s) && ['on', 'home'].includes(s.state);
+
+class MyhsLogicCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.addEventListener('click', e => this._click(e));
+  }
+
+  setConfig(config) {
+    if (!Array.isArray(config.rooms) || !config.rooms.length) throw new Error('MYHS Logik: Bitte unter "rooms" mindestens einen Raum eintragen.');
+    this._config = { central: 'input_select.heizmodus_zentral', pause_minutes: 120, reset_script: 'script.zurueck_zur_automatik', ...config };
+    this._room = Math.max(0, config.rooms.findIndex(r => r.name === config.room));
+    this._view = config.view === 'light' ? 'light' : 'heating';
+    this._sig = null;
+    this._render();
+  }
+
+  set hass(hass) { this._hass = hass; this._render(); }
+  connectedCallback() { this._timer = setInterval(() => this._render(), 20000); this._render(); }
+  disconnectedCallback() { clearInterval(this._timer); }
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: 12, rows: 'auto', min_columns: 6 }; }
+
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: 'title', selector: { text: {} } },
+        { name: 'view', selector: { select: { mode: 'dropdown', options: [{ value: 'heating', label: 'Heizung' }, { value: 'light', label: 'Licht' }] } } },
+        { name: 'room', selector: { text: {} } },
+        { name: 'rooms', required: true, selector: { object: {} } },
+      ],
+      computeLabel: s => ({ title: 'Titel', view: 'Startansicht', room: 'Startraum (Name)', rooms: 'Räume' }[s.name]),
+    };
+  }
+  static getStubConfig() {
+    return { rooms: [{ name: 'Wohnzimmer', id: 'wohnzimmer', heating: { climate: 'climate.heizung_wohnzimmer' }, light: { entity: 'light.licht_wohnzimmer' } }] };
+  }
+
+  _s(id) { return id ? this._hass.states[id] : undefined; }
+
+  _heating(room) {
+    const h = room.heating, status = this._s(h.status), climate = this._s(h.climate), central = this._s(this._config.central);
+    const windows = list(h.window), open = windows.some(id => this._s(id)?.state === 'on');
+    const missing = windows.some(id => !known(this._s(id)));
+    const ok = known(status), reason = ok ? String(status.attributes.grund || '') : '';
+    const main = reason.split(' · Fenster offen')[0], soon = reason.match(/Gebäudeschutz in (\d+) s/);
+    const until = main.match(/ bis (\d\d:\d\d)/)?.[1];
+    let hit = -1;
+    if (/^Fenster\/Tür offen/.test(main)) hit = 0;
+    else if (/^Übersteuerung/.test(main)) hit = 1;
+    else if (/^(Heizmodus|Modus -1)/.test(main)) hit = 2;
+    else if (/^(Wecker|Frühpräsenz|Sleep-Timer)/.test(main)) hit = 3;
+    else if (/^(Zeitplan|Präsenz|Aufheizen|Abkühlen)/.test(main)) hit = 4;
+    const people = list(h.presence), here = people.some(id => present(this._s(id)));
+    let presence = here ? 'jemand da' : 'niemand da';
+    if (hit === 4) {
+      const after = main.match(/Nachlauf bis (\d\d:\d\d)/), since = main.match(/seit (\d+) min \(Komfort ab (\d+) min\)/);
+      if (after) presence = `gerade verlassen, noch bis ${after[1]}`;
+      else if (since) presence = `jemand da, Komfort ab ${since[2]} min`;
+    }
+    const rules = [
+      { icon: open ? 'local:window-state-open-3' : 'local:window-state-closed', name: 'Fenster', value: missing ? 'Kontakt meldet nichts' : open ? (soon ? `Offen, Heizung aus in ${soon[1]} s` : 'Offen') : 'Zu' },
+      { icon: 'local:timer', name: 'Von Hand', value: hit === 1 && until ? `Gilt bis ${until}` : ok ? (status.attributes.uebersteuert ? 'Eingestellt' : 'Nein') : '–' },
+      { icon: 'local:central', name: 'Heizung zentral', value: known(central) ? (central.state === 'Auto' ? 'Automatik' : central.state) : '–' },
+      { icon: 'local:alarm-clock', name: 'Wecker und Morgen', value: hit === 3 ? main.replace(/ · Komfort bis /, ', bis ') : 'Nicht aktiv' },
+      { icon: 'local:presence', name: 'Uhrzeit und Präsenz', value: `${h.comfort_from || '06:00'}–${h.comfort_to || '22:00'} · ${presence}` },
+    ];
+    const target = ok ? num(status.attributes.solltemperatur) : null;
+    const current = num(climate?.attributes.current_temperature ?? status?.attributes.isttemperatur);
+    const mode = ok ? status.state : 'Keine Meldung';
+    const off = ['Aus', 'Gebäudeschutz'].includes(mode);
+    return {
+      rules, hit, active: ok && !off, icon: 'local:temperature-increase', name: `Heizung ${room.name}`,
+      value: ok ? mode + (target != null && mode !== 'Aus' ? ` · ${target} °C` : '') : mode,
+      note: !ok ? 'Node-RED hat noch keinen Zustand geschickt' : missing ? 'Fensterkontakt fehlt, letzter Befehl bleibt' : current != null ? `Jetzt ${current} °C` : '',
+      reset: hit === 1 ? () => this._call(this._config.reset_script, { raum: room.id }) : null,
+    };
+  }
+
+  _light(room) {
+    const l = room.light, light = this._s(l.entity), adaptive = this._s(l.adaptive), scene = this._s(l.scene);
+    const auto = l.pause_automation ? Object.values(this._hass.states).find(s => s.entity_id.startsWith('automation.') && s.attributes.id === l.pause_automation) : null;
+    const start = auto?.attributes.last_triggered ? Date.parse(auto.attributes.last_triggered) : NaN;
+    const left = Math.ceil((start + this._config.pause_minutes * 60000 - Date.now()) / 60000);
+    const adaptiveOn = adaptive?.state === 'on';
+    const paused = !adaptiveOn && Number(auto?.attributes.current) > 0 && left > 0;
+    const sceneState = known(scene) && scene.state.startsWith('scene.') ? this._s(scene.state) : null;
+    let sceneName = sceneState?.attributes.friendly_name || (known(scene) && scene.state.startsWith('scene.') ? scene.state.split('_').pop() : '');
+    sceneName = sceneName.replace(/^Licht\s+/i, '');
+    for (const n of [room.name, ...list(l.scene_prefix)]) if (sceneName.toLowerCase().startsWith(n.toLowerCase() + ' ')) sceneName = sceneName.slice(n.length + 1);
+    const time = left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`;
+    const hit = paused ? 0 : adaptiveOn ? 1 : 2;
+    const on = light?.state === 'on', bri = on && light.attributes.brightness ? Math.round(light.attributes.brightness / 2.55) + ' %' : '';
+    const what = [sceneName || 'Szene', 'Tagesverlauf', sceneName || 'Von Hand'][hit];
+    return {
+      rules: [
+        { icon: 'local:sofa-1', name: 'Szene gewählt', value: paused ? `${sceneName ? sceneName + ', ' : ''}noch ${time}` : 'Nein' },
+        { icon: 'local:sunrise-sunset', name: 'Adaptiv', value: !known(adaptive) ? '–' : adaptiveOn ? 'An' : paused ? 'Pausiert' : 'Aus' },
+        { icon: 'local:brightness', name: 'Von Hand', value: hit === 2 ? 'Bleibt, wie es eingestellt ist' : 'Nicht nötig' },
+      ],
+      hit, active: on, icon: 'local:lightbulb-3', name: `Licht ${room.name}`,
+      value: !known(light) ? 'Keine Meldung' : on ? what + (bri ? ` · ${bri}` : '') : 'Aus',
+      note: known(light) && !on ? `Beim Einschalten gilt: ${what}` : '',
+      reset: hit === 0 ? () => this._call('switch.turn_on', { entity_id: l.adaptive }) : null,
+    };
+  }
+
+  _call(service, data) {
+    const [domain, name] = service.split('.');
+    this._hass.callService(domain, name, data);
+  }
+
+  _click(e) {
+    const b = e.composedPath().find(n => n.dataset && n.dataset.act);
+    if (!b) return;
+    this.dispatchEvent(new CustomEvent('haptic', { bubbles: true, composed: true, detail: 'light' }));
+    window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
+    if (b.dataset.act === 'room') this._room = Number(b.dataset.i);
+    if (b.dataset.act === 'view') this._view = b.dataset.v;
+    if (b.dataset.act === 'reset') this._reset?.();
+    this._render();
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    const room = this._config.rooms[this._room] || this._config.rooms[0];
+    const views = ['heating', 'light'].filter(v => room[v]);
+    const view = views.includes(this._view) ? this._view : views[0];
+    if (!view) return;
+    const d = view === 'heating' ? this._heating(room) : this._light(room);
+    this._reset = d.reset;
+    const sig = JSON.stringify([this._room, view, d, !!d.reset]);
+    if (sig === this._sig) return;
+    this._sig = sig;
+    const scroll = this.shadowRoot.querySelector('.rooms')?.scrollLeft || 0;
+    const rule = (r, i) => {
+      const cls = i === d.hit ? 'hit' : d.hit >= 0 && i > d.hit ? 'below' : 'pass';
+      return `<li class="${cls}"${i === d.hit ? ' aria-current="true"' : ''}><span class="dot"><ha-icon icon="${r.icon}"></ha-icon></span><span class="txt"><span class="sub">${esc(r.name)}</span><span class="main">${esc(r.value)}</span></span>${i === d.hit ? '<span class="tag">gilt jetzt</span>' : ''}</li>`;
+    };
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card style="--c:${COLORS[view]}">
+      ${this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : ''}
+      ${this._config.rooms.length > 1 ? `<div class="rooms">${this._config.rooms.map((r, i) => `<button data-act="room" data-i="${i}" aria-pressed="${i === this._room}">${esc(r.name)}</button>`).join('')}</div>` : ''}
+      ${views.length > 1 ? `<div class="views">${views.map(v => `<button data-act="view" data-v="${v}" aria-pressed="${v === view}"><ha-icon icon="${v === 'heating' ? 'local:temperature-increase' : 'local:lightbulb-3'}"></ha-icon>${v === 'heating' ? 'Heizung' : 'Licht'}</button>`).join('')}</div>` : ''}
+      <ol>${d.rules.map(rule).join('')}</ol>
+      <div class="result ${d.active ? 'on' : ''}"><span class="dot"><ha-icon icon="${d.icon}"></ha-icon></span><span class="txt"><span class="sub">${esc(d.name)}</span><span class="main">${esc(d.value)}</span>${d.note ? `<span class="sub">${esc(d.note)}</span>` : ''}</span></div>
+      ${d.reset ? '<button class="reset" data-act="reset"><ha-icon icon="local:automatic"></ha-icon>Zurück zur Automatik</button>' : ''}
+    </ha-card>`;
+    const rooms = this.shadowRoot.querySelector('.rooms');
+    if (rooms) rooms.scrollLeft = scroll;
+  }
+}
+
+const STYLE = `
+:host{display:block}
+ha-card{display:block;background:var(--myhs-card-flat,var(--ha-card-background,var(--card-background-color)));border:none;padding:14px;color:var(--primary-text-color);overflow:hidden;--tile:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
+button{font:inherit;color:inherit;border:0;background:var(--tile);cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid rgb(var(--c));outline-offset:2px}
+.title{font-size:15.5px;font-weight:600;margin-bottom:10px}
+.rooms{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
+.rooms::-webkit-scrollbar{display:none}
+.rooms button{flex:none;height:36px;padding:0 13px;border-radius:12px;font-size:14px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.views button{height:40px;border-radius:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;--mdc-icon-size:18px}
+button[aria-pressed=true]{background:rgba(var(--c),.24);font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+li{position:relative;display:flex;align-items:center;gap:12px;padding:7px 10px 7px 7px;border-radius:14px;margin-bottom:8px}
+li::after{content:"";position:absolute;left:26px;top:calc(50% + 20px);height:calc(100% - 32px);width:2px;background:rgba(var(--c),.55)}
+.dot{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tile);--mdc-icon-size:21px}
+.txt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.sub{font-size:12.5px;color:var(--secondary-text-color)}
+.main{font-size:15.5px;overflow-wrap:anywhere}
+li.hit{background:rgba(var(--c),.18)}
+li.hit .dot{background:rgba(var(--c),.28);color:rgb(var(--c))}
+li.hit .main{font-weight:600}
+li.below .dot,li.below .txt{opacity:.5}
+li.below::after{background:var(--tile)}
+li.hit::after{background:rgb(var(--c))}
+.tag{flex:none;font-size:12px;color:var(--primary-text-color);background:rgba(var(--c),.28);padding:3px 8px;border-radius:8px}
+.result{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 7px;border-radius:14px;background:var(--tile)}
+.result.on .dot{background:rgb(var(--c));color:#111}
+.result .main{font-size:18px;font-weight:600}
+.reset{width:100%;height:42px;margin-top:8px;border-radius:12px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;--mdc-icon-size:18px}
+`;
+
+if (!customElements.get('myhs-logic-card')) customElements.define('myhs-logic-card', MyhsLogicCard);
+window.customCards = window.customCards || [];
+if (!window.customCards.some(c => c.type === 'myhs-logic-card')) window.customCards.push({ type: 'myhs-logic-card', name: 'MYHS Logik', description: 'Zeigt je Raum, welche Regel gerade gilt', preview: false });
+})();

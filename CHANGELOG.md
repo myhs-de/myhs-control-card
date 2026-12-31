@@ -1,5 +1,10 @@
 # Änderungen – MYHS Control Card
 
+## 1.19.0
+
+- Neue Karte **MYHS Logik** (`custom:myhs-logic-card`): zeigt je Raum live, welche Regel Heizung und Licht gerade bestimmt, mit Restzeit und Knopf „Zurück zur Automatik“.
+- Alle bestehenden Karten bleiben unverändert.
+
 ## 1.18.1
 
 - Aktive Licht- und Szenensymbole wieder gefüllt: die lokale Outline-Zuordnung hebt den gefüllten Standard nicht mehr auf. Bestehende optionale Referenz-Symbole bleiben nutzbar; gefülltes MDI als Fallback.

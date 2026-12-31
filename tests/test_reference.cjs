@@ -19,7 +19,8 @@ const sandbox={HTMLElement:Element,window:{addEventListener(){},dispatchEvent(){
   MutationObserver:class{observe(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){},
   setTimeout,clearTimeout,console:{info(){},warn(){},error(){}},Event:class{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}}};
 vm.createContext(sandbox);vm.runInContext(source,sandbox);
-assert.equal(defs.size,13);
+assert.equal(defs.size,14);
+assert(defs.has("myhs-logic-card"));
 const demos=vm.runInContext("DEMOS",sandbox);
 const stubs = [];
 for(const [type,make] of Object.entries(demos)){
